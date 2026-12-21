@@ -5,26 +5,27 @@ import json
 import os
 import subprocess
 import time
-from datetime import datetime, timedelta
+from datetime import datetime
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
 import requests
 from dotenv import load_dotenv
 from openai import OpenAI
+from PIL import Image
 
 ROOT = Path(__file__).resolve().parents[1]
 load_dotenv(ROOT / ".env")
-TZ_NAME = os.getenv("METRICOOL_TIMEZONE", "Asia/Kolkata")
+TZ_NAME = os.getenv("INSTAGRAM_TIMEZONE", "Asia/Kolkata")
 TZ = ZoneInfo(TZ_NAME)
-USER_ID = os.getenv("METRICOOL_USER_ID", "6966252")
-BLOG_ID = os.getenv("METRICOOL_BLOG_ID", "8781450")
-METRICOOL_TOKEN = os.getenv("METRICOOL_API_TOKEN", "")
+INSTAGRAM_ACCESS_TOKEN = os.getenv("INSTAGRAM_ACCESS_TOKEN", "")
+INSTAGRAM_USER_ID = os.getenv("INSTAGRAM_USER_ID", "")
+GRAPH_VERSION = os.getenv("INSTAGRAM_GRAPH_VERSION", "v27.0")
+GRAPH_ROOT = f"https://graph.instagram.com/{GRAPH_VERSION}"
 REPOSITORY = os.getenv("GITHUB_REPOSITORY", "vibhumsingh1703-pixel/instagram-agent-cartoonmellon")
 BRANCH = os.getenv("GITHUB_REF_NAME", "main")
 TEXT_MODEL = os.getenv("OPENAI_TEXT_MODEL", "gpt-4.1-mini")
 IMAGE_MODEL = os.getenv("OPENAI_IMAGE_MODEL", "gpt-image-1")
-API_ROOT = "https://app.metricool.com/api"
 STORY_FILE = ROOT / "data" / "story_state.json"
 LEDGER_FILE = ROOT / "data" / "published.json"
 MEDIA_DIR = ROOT / "media"
@@ -45,8 +46,10 @@ def require_secrets() -> None:
     missing = []
     if not os.getenv("OPENAI_API_KEY"):
         missing.append("OPENAI_API_KEY")
-    if not METRICOOL_TOKEN:
-        missing.append("METRICOOL_API_TOKEN")
+    if not INSTAGRAM_ACCESS_TOKEN:
+        missing.append("INSTAGRAM_ACCESS_TOKEN")
+    if not INSTAGRAM_USER_ID:
+        missing.append("INSTAGRAM_USER_ID")
     if missing:
         raise RuntimeError("Missing GitHub Actions secrets: " + ", ".join(missing))
 
@@ -81,7 +84,6 @@ def generate_episode(state: dict) -> dict:
         raise ValueError("Story generator returned an incomplete episode.")
     if not isinstance(payload["caption"], str) or len(payload["caption"].strip()) < 40:
         raise ValueError("Generated caption was too short.")
-    # Enforce continuity even if the language model proposes the wrong part number.
     expected_episode = 1 if not state.get("series_title") or int(state.get("episode") or 0) >= 5 else int(state.get("episode") or 0) + 1
     payload["episode"] = expected_episode
     return payload
@@ -95,7 +97,17 @@ def generate_image(prompt: str, destination: Path) -> None:
     if not image_b64:
         raise RuntimeError("Image generation returned no image data.")
     destination.parent.mkdir(parents=True, exist_ok=True)
-    destination.write_bytes(base64.b64decode(image_b64))
+    png_bytes = base64.b64decode(image_b64)
+    temp_path = destination.with_suffix(".png")
+    temp_path.write_bytes(png_bytes)
+    with Image.open(temp_path) as source:
+        source = source.convert("RGB")
+        width, height = source.size
+        target_height = min(height, int(width * 5 / 4))
+        top = max(0, (height - target_height) // 2)
+        source = source.crop((0, top, width, top + target_height))
+        source.save(destination, format="JPEG", quality=92, optimize=True)
+    temp_path.unlink(missing_ok=True)
 
 
 def git_publish_media(path: Path) -> str:
@@ -112,30 +124,53 @@ def git_publish_media(path: Path) -> str:
     return f"https://raw.githubusercontent.com/{REPOSITORY}/{BRANCH}/{path.relative_to(ROOT).as_posix()}"
 
 
-def schedule_instagram_post(caption: str, media_url: str) -> dict:
-    publication = datetime.now(TZ) + timedelta(minutes=20)
-    body = {
-        "publicationDate": {"dateTime": publication.strftime("%Y-%m-%dT%H:%M:%S"), "timezone": TZ_NAME},
-        "text": caption,
-        "providers": [{"network": "instagram"}],
-        "media": [media_url],
-        "saveExternalMediaFiles": True,
-        "autoPublish": True,
-        "instagramData": {"type": "POST", "isAiGenerated": True},
-    }
-    response = requests.post(
-        f"{API_ROOT}/v2/scheduler/posts",
-        params={"blogId": BLOG_ID, "userId": USER_ID},
-        headers={"X-Mc-Auth": METRICOOL_TOKEN, "Content-Type": "application/json"},
-        json=body,
-        timeout=60,
+def meta_request(method: str, endpoint: str, **kwargs) -> dict:
+    headers = kwargs.pop("headers", {})
+    headers["Authorization"] = f"Bearer {INSTAGRAM_ACCESS_TOKEN}"
+    response = requests.request(
+        method, f"{GRAPH_ROOT}/{endpoint.lstrip('/')}", headers=headers, timeout=60, **kwargs
     )
     if not response.ok:
-        raise RuntimeError(f"Metricool scheduling failed ({response.status_code}): {response.text[:1000]}")
-    try:
-        return response.json()
-    except ValueError:
-        return {"response": response.text[:1000]}
+        try:
+            detail = response.json().get("error", {}).get("message", response.text[:800])
+        except ValueError:
+            detail = response.text[:800]
+        raise RuntimeError(f"Instagram API {response.status_code}: {detail}")
+    return response.json()
+
+
+def publish_instagram_post(caption: str, media_url: str) -> dict:
+    created = meta_request(
+        "POST",
+        f"{INSTAGRAM_USER_ID}/media",
+        data={"image_url": media_url, "caption": caption},
+    )
+    container_id = created.get("id")
+    if not container_id:
+        raise RuntimeError("Instagram API did not return a media container ID.")
+
+    status = None
+    for _ in range(12):
+        status_result = meta_request(
+            "GET", container_id, params={"fields": "status_code,status"}
+        )
+        status = status_result.get("status_code")
+        if status == "FINISHED":
+            break
+        if status in {"ERROR", "EXPIRED"}:
+            raise RuntimeError(f"Instagram media container ended with status {status}.")
+        time.sleep(5)
+    if status != "FINISHED":
+        raise RuntimeError(f"Instagram media container was not ready; last status: {status}.")
+
+    published = meta_request(
+        "POST",
+        f"{INSTAGRAM_USER_ID}/media_publish",
+        data={"creation_id": container_id},
+    )
+    if not published.get("id"):
+        raise RuntimeError("Instagram API did not confirm a published media ID.")
+    return {"container_id": container_id, "media_id": published["id"]}
 
 
 def commit_state() -> None:
@@ -155,7 +190,7 @@ def main() -> None:
     today = datetime.now(TZ).date().isoformat()
     ledger = read_json(LEDGER_FILE, {"published_dates": []})
     if today in ledger.get("published_dates", []):
-        print(f"Already scheduled a post for {today}; skipping duplicate.")
+        print(f"Already published a post for {today}; skipping duplicate.")
         return
 
     state = read_json(STORY_FILE, {
@@ -163,12 +198,11 @@ def main() -> None:
     })
     episode = generate_episode(state)
     stamp = datetime.now(TZ).strftime("%Y%m%d")
-    image_path = MEDIA_DIR / f"cartoonmellon-{stamp}-episode-{episode['episode']}.png"
+    image_path = MEDIA_DIR / f"cartoonmellon-{stamp}-episode-{episode['episode']}.jpg"
     generate_image(episode["image_prompt"], image_path)
-
     media_url = git_publish_media(image_path)
     time.sleep(5)
-    result = schedule_instagram_post(episode["caption"], media_url)
+    result = publish_instagram_post(episode["caption"], media_url)
 
     write_json(STORY_FILE, {
         "series_title": episode["series_title"],
@@ -179,14 +213,13 @@ def main() -> None:
     })
     ledger.setdefault("published_dates", []).append(today)
     ledger["published_dates"] = ledger["published_dates"][-45:]
-    write_json(LEDGER_FILE, ledger)
     commit_state()
 
     print(json.dumps({
         "account": "cartoonmellon",
         "series": episode["series_title"],
         "episode": episode["episode"],
-        "metricool_result": result,
+        "instagram_result": result,
     }, ensure_ascii=False, indent=2))
 
 
