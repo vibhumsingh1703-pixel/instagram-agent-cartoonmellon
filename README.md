@@ -1,36 +1,33 @@
 # Instagram Agent — @cartoonmellon
 
-A separate automation workspace for the Instagram Creator account `@cartoonmellon`.
+Autonomous publishing for the Creator account @cartoonmellon.
 
-## Product goals
+## What it does
+- Creates original, family-friendly short-story episodes and matching AI illustrations.
+- Maintains a continuity file for five-part story arcs.
+- Publishes one illustrated Instagram feed post per day through the official Metricool API.
+- Uses automatic publishing and duplicate protection.
+- Keeps credentials in GitHub Actions Secrets.
 
-1. Discover relevant trends and turn them into original content ideas.
-2. Draft short-form video concepts, hooks, scripts, captions and hashtag sets.
-3. Build a consistent content calendar for the account.
-4. Prepare media and schedule or publish through an authorised provider integration where supported.
-5. Review available account and post analytics and produce daily, weekly and monthly reports.
-6. Triage comments and DMs, draft replies, and request approval before sending.
+The public profile describes CartoonMellon as an AI-generated short-stories page. The default editorial direction is cinematic microfiction, mystery/fantasy twists and cliffhangers. Stories and characters are original.
 
-## Integrations
+## Required repository secrets
+In Repository → Settings → Secrets and variables → Actions, add:
+- OPENAI_API_KEY — generate captions and illustrations.
+- METRICOOL_API_TOKEN — authenticate to Metricool.
 
-- **Metricool:** the connected workspace has a brand labelled `cartoonmellon` with timezone `Asia/Kolkata`. At runtime, verify the Instagram channel and each supported operation before relying on it.
-- **Instagram / Meta:** use only supported, authorised APIs and provider capabilities. Creator-account permissions and available endpoints must be checked explicitly.
+Connected Metricool brand:
+- User ID: 6966252
+- Blog ID: 8781450
+- Timezone: Asia/Kolkata
 
-A connected Metricool brand is not proof that every Instagram action (especially DMs, comments, or publishing formats) is enabled.
+Metricool API access is available on Advanced and Custom plans. If the connected plan does not include API access, publishing will fail until API access is enabled.
 
-## Safety and account controls
+## Schedule
+GitHub Actions runs daily at 04:20 UTC (09:50 India time) and schedules the post about 20 minutes later. Run manually from Actions → Daily Instagram Agent → Run workflow.
 
-- Never store Instagram passwords, session cookies, access tokens, or provider secrets in source control.
-- Use OAuth/provider-managed authorisation and environment secrets.
-- Do not automate mass-follow/unfollow, spam, unsolicited bulk DMs, fake engagement, or private-data scraping.
-- Keep publishing, sending messages, and deleting content approval-gated until the owner explicitly enables a narrowly defined action.
-- Respect platform policies, scopes, rate limits, and account restrictions.
-- Keep an audit trail of generated content, approvals, scheduled actions, results, and failures.
+## Boundaries
+The first version automates original content generation, scheduling and publishing. It does not mass-follow, mass-like, scrape private data, send unsolicited DMs, or spam comments. Generated content is marked AI-generated in Instagram metadata. No Instagram password is stored.
 
-## Architecture direction
-
-The project should separate trend research, content planning, creative generation, publishing adapters, engagement triage, analytics, and scheduling. Provider-specific functionality must sit behind adapters so unavailable capabilities can be disabled without breaking the rest of the agent.
-
-## Current status
-
-This branch establishes the product scope and safety boundaries. Runtime code, deployment, secrets, live publishing, and scheduled jobs are not configured yet.
+## Local development
+Python 3.11+. Install requirements, copy .env.example to .env, fill secrets, then run python -m src.agent. Never commit .env or paste tokens into issues, commits, or chat.
