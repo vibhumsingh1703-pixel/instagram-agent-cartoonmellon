@@ -19,9 +19,9 @@ load_dotenv(ROOT / ".env")
 TZ_NAME = os.getenv("INSTAGRAM_TIMEZONE", "Asia/Kolkata")
 TZ = ZoneInfo(TZ_NAME)
 INSTAGRAM_ACCESS_TOKEN = os.getenv("INSTAGRAM_ACCESS_TOKEN", "")
-INSTAGRAM_USER_ID = os.getenv("INSTAGRAM_USER_ID", "")
+INSTAGRAM_USERNAME = os.getenv("INSTAGRAM_USERNAME", "cartoonmellon").strip().lstrip("@")
 GRAPH_VERSION = os.getenv("INSTAGRAM_GRAPH_VERSION", "v27.0")
-GRAPH_ROOT = f"https://graph.instagram.com/{GRAPH_VERSION}"
+GRAPH_ROOT = f"https://graph.facebook.com/{GRAPH_VERSION}"
 REPOSITORY = os.getenv("GITHUB_REPOSITORY", "vibhumsingh1703-pixel/instagram-agent-cartoonmellon")
 BRANCH = os.getenv("GITHUB_REF_NAME", "main")
 TEXT_MODEL = os.getenv("OPENAI_TEXT_MODEL", "gpt-4.1-mini")
@@ -48,11 +48,43 @@ def require_secrets() -> None:
         missing.append("OPENAI_API_KEY")
     if not INSTAGRAM_ACCESS_TOKEN:
         missing.append("INSTAGRAM_ACCESS_TOKEN")
-    if not INSTAGRAM_USER_ID:
-        missing.append("INSTAGRAM_USER_ID")
     if missing:
         raise RuntimeError("Missing GitHub Actions secrets: " + ", ".join(missing))
 
+
+
+def resolve_instagram_user_id() -> str:
+    """Resolve the professional Instagram account shared with this Unified Login app."""
+    result = meta_request(
+        "GET",
+        "me/assigned_instagram_accounts",
+        params={"fields": "id,username"},
+    )
+    accounts = result.get("data", [])
+    matches = [
+        account for account in accounts
+        if str(account.get("username", "")).casefold() == INSTAGRAM_USERNAME.casefold()
+    ]
+    if len(matches) != 1:
+        available = ", ".join(
+            f"@{account.get('username', 'unknown')} ({account.get('id', 'no id')})"
+            for account in accounts
+        ) or "none"
+        raise RuntimeError(
+            f"Expected exactly one shared Instagram account named @{INSTAGRAM_USERNAME}; "
+            f"found {len(matches)}. Accounts returned: {available}"
+        )
+    account_id = str(matches[0].get("id", "")).strip()
+    if not account_id:
+        raise RuntimeError("Meta returned the expected Instagram account without an ID.")
+    configured_id = os.getenv("INSTAGRAM_USER_ID", "").strip()
+    if configured_id and configured_id != account_id:
+        raise RuntimeError(
+            "INSTAGRAM_USER_ID does not match the account ID returned by Meta. "
+            "Remove the stale secret or update it to the verified account ID."
+        )
+    print(f"Verified Meta Unified Login account: @{INSTAGRAM_USERNAME} ({account_id})")
+    return account_id
 
 def generate_episode(state: dict) -> dict:
     client = OpenAI()
@@ -139,10 +171,10 @@ def meta_request(method: str, endpoint: str, **kwargs) -> dict:
     return response.json()
 
 
-def publish_instagram_post(caption: str, media_url: str) -> dict:
+def publish_instagram_post(instagram_user_id: str, caption: str, media_url: str) -> dict:
     created = meta_request(
         "POST",
-        f"{INSTAGRAM_USER_ID}/media",
+        f"{instagram_user_id}/media",
         data={"image_url": media_url, "caption": caption},
     )
     container_id = created.get("id")
@@ -165,7 +197,7 @@ def publish_instagram_post(caption: str, media_url: str) -> dict:
 
     published = meta_request(
         "POST",
-        f"{INSTAGRAM_USER_ID}/media_publish",
+        f"{instagram_user_id}/media_publish",
         data={"creation_id": container_id},
     )
     if not published.get("id"):
@@ -187,6 +219,7 @@ def commit_state() -> None:
 
 def main() -> None:
     require_secrets()
+    instagram_user_id = resolve_instagram_user_id()
     today = datetime.now(TZ).date().isoformat()
     ledger = read_json(LEDGER_FILE, {"published_dates": []})
     if today in ledger.get("published_dates", []):
@@ -202,7 +235,7 @@ def main() -> None:
     generate_image(episode["image_prompt"], image_path)
     media_url = git_publish_media(image_path)
     time.sleep(5)
-    result = publish_instagram_post(episode["caption"], media_url)
+    result = publish_instagram_post(instagram_user_id, episode["caption"], media_url)
 
     write_json(STORY_FILE, {
         "series_title": episode["series_title"],
