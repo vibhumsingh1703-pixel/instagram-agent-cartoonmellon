@@ -28,14 +28,14 @@ jobs:
           cache: "pip"
       - name: Install dependencies
         run: pip install -r requirements.txt
-      - name: Generate and schedule today's story
+      - name: Generate and publish today's story
         env:
-          OPENAI_API_KEY: \${{ secrets.OPENAI_API_KEY }}
-          METRICOOL_API_TOKEN: \${{ secrets.METRICOOL_API_TOKEN }}
-          METRICOOL_USER_ID: "6966252"
-          METRICOOL_BLOG_ID: "8781450"
-          METRICOOL_TIMEZONE: "Asia/Kolkata"
-          GITHUB_TOKEN: \${{ secrets.GITHUB_TOKEN }}
-          GITHUB_REPOSITORY: \${{ github.repository }}
-          GITHUB_REF_NAME: \${{ github.ref_name }}
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          INSTAGRAM_ACCESS_TOKEN: ${{ secrets.INSTAGRAM_ACCESS_TOKEN }}
+          INSTAGRAM_USER_ID: ${{ secrets.INSTAGRAM_USER_ID }}
+          INSTAGRAM_TIMEZONE: "Asia/Kolkata"
+          INSTAGRAM_GRAPH_VERSION: "v27.0"
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          GITHUB_REF_NAME: ${{ github.ref_name }}
         run: python -m src.agent
