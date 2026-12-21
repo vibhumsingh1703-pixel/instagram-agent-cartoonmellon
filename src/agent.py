@@ -81,7 +81,9 @@ def generate_episode(state: dict) -> dict:
         raise ValueError("Story generator returned an incomplete episode.")
     if not isinstance(payload["caption"], str) or len(payload["caption"].strip()) < 40:
         raise ValueError("Generated caption was too short.")
-    payload["episode"] = max(1, min(5, int(payload["episode"])))
+    # Enforce continuity even if the language model proposes the wrong part number.
+    expected_episode = 1 if not state.get("series_title") or int(state.get("episode") or 0) >= 5 else int(state.get("episode") or 0) + 1
+    payload["episode"] = expected_episode
     return payload
 
 
@@ -172,7 +174,7 @@ def main() -> None:
         "series_title": episode["series_title"],
         "episode": episode["episode"],
         "premise": episode["premise"],
-        "continuity": [episode["continuity"]],
+        "continuity": (state.get("continuity", []) + [episode["continuity"]])[-5:],
         "updated_at": datetime.now(TZ).isoformat(),
     })
     ledger.setdefault("published_dates", []).append(today)
