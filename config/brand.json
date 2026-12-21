@@ -1,0 +1,18 @@
+{
+  "account": "cartoonmellon",
+  "brand_name": "CartoonMellon",
+  "account_type": "creator",
+  "timezone": "Asia/Kolkata",
+  "content_pillars": [
+    "original AI-generated short stories",
+    "mystery and fantasy with emotional twists",
+    "relatable imaginative what-if scenarios"
+  ],
+  "voice": "cinematic, suspenseful, accessible, warm, concise, and curiosity-driven",
+  "audience": "general audience; keep stories family-friendly",
+  "format": "single illustrated Instagram feed post with a story caption",
+  "posting_frequency": "one post per day",
+  "default_hashtags": ["#CartoonMellon", "#ShortStories", "#MicroFiction", "#StoryTime", "#AIFiction"],
+  "metricool_user_id": "6966252",
+  "metricool_blog_id": "8781450"
+}
