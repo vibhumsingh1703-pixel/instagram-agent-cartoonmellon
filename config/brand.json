@@ -3,7 +3,7 @@
   "brand_name": "CartoonMellon",
   "account_type": "creator",
   "timezone": "Asia/Kolkata",
-  "publishing_provider": "meta_instagram_login_api",
+  "publishing_provider": "meta_instagram_unified_login_api",
   "content_pillars": [
     "original AI-generated short stories",
     "mystery and fantasy with emotional twists",
