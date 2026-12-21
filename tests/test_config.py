@@ -23,6 +23,16 @@ def test_agent_uses_unified_login_graph_and_resolves_account():
     assert "graph.instagram.com" not in source
 
 
+def test_agent_uses_free_generation_providers_not_openai():
+    source = Path("src/agent.py").read_text(encoding="utf-8")
+    workflow = Path(".github/workflows/daily.yml").read_text(encoding="utf-8")
+    assert "generativelanguage.googleapis.com" in source
+    assert "image.pollinations.ai" in source
+    assert "GEMINI_API_KEY" in source
+    assert "OPENAI_API_KEY" not in source
+    assert "OPENAI_API_KEY" not in workflow
+
+
 def test_agent_has_no_metricool_dependency():
     source = Path("src/agent.py").read_text(encoding="utf-8")
     assert "METRICOOL_API_TOKEN" not in source
