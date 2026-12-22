@@ -1,0 +1,195 @@
+"""Write, voice, animate and publish one Hindi story reel."""
+from __future__ import annotations
+
+import json
+import os
+import random
+import subprocess
+import tempfile
+import time
+from datetime import datetime
+from pathlib import Path
+
+import requests
+
+from src import agent, render
+from src.trend_research import research_instagram_trends
+
+LEDGER = agent.ROOT / "data/reels.json"
+OUTPUT = agent.ROOT / "out"
+GENRES = {
+    "horror": "a family-friendly Indian village mystery with a chill ending; no gore, no death shown",
+    "mythology": "a respectful retelling of a well-known Puranic or epic tale, faithful to the traditional story",
+    "town": "an 'इस शहर में...' tale about a blocky-toy-style town with one strange rule (use block_boy and block_girl); never mention any game or brand",
+}
+
+
+def refresh_scores(ledger: dict) -> None:
+    """Read likes and comments (available with instagram_basic) for recent reels."""
+    for entry in ledger["reels"][-20:]:
+        try:
+            data = agent.meta_request("GET", entry["media_id"], params={"fields": "like_count,comments_count"})
+        except (RuntimeError, requests.RequestException) as exc:
+            print(f"Could not read results for {entry['media_id']}: {type(exc).__name__}")
+            continue
+        entry["score"] = data.get("like_count", 0) + 3 * data.get("comments_count", 0)
+
+
+def choose_genre(reels: list[dict], rng: random.Random) -> str:
+    """Try every genre first; then mostly repeat what performs, and keep exploring."""
+    used = [r["genre"] for r in reels]
+    untried = [g for g in GENRES if g not in used]
+    if untried:
+        return untried[0]
+    if rng.random() < 0.3:
+        return rng.choice(list(GENRES))
+    scores = {g: [r.get("score", 0) for r in reels[-20:] if r["genre"] == g] for g in GENRES}
+    return max(GENRES, key=lambda g: sum(scores[g]) / len(scores[g]) if scores[g] else 0)
+
+
+def write_story(genre: str, reels: list[dict], trends: str | None) -> dict:
+    best = sorted(reels, key=lambda r: r.get("score", 0), reverse=True)[:3]
+    prompt = (
+        f"Write one standalone Hindi (Devanagari) Instagram reel story: {GENRES[genre]}. Original wording, no "
+        "copyrighted characters. Return JSON: title (max 6 words), caption (Hindi hook, one genuine question about the story, "
+        "the line 'Story, art and voiceover are AI-assisted', 3-5 relevant hashtags), scenes (6-7 items, each with line: one spoken sentence "
+        f"of 6-14 words; background: one of {', '.join(render.BACKGROUNDS)}; characters: 1-2 of "
+        f"{', '.join(render.CHARACTERS)}, speaker first). The first line is a strong hook and the last is the twist. "
+        "Follow Instagram monetization and recommendation rules: no engagement bait (never ask to comment a word, like, "
+        "share, tag or follow), no clickbait, gore, self-harm, hate, sexual content, real people, medical or financial "
+        "claims. Make the plot, setting and twist clearly different from earlier ones. Total spoken text under 480 characters. Do not repeat these titles: "
+        + json.dumps([r["title"] for r in reels[-30:]], ensure_ascii=False)
+        + ". Best performing so far: " + json.dumps([r["title"] for r in best], ensure_ascii=False)
+        + (f"\nTrend hints (inspiration only):\n{trends}" if trends else "")
+    )
+    response = requests.post(
+        f"https://generativelanguage.googleapis.com/v1beta/models/{agent.GEMINI_MODEL}:generateContent",
+        headers={"x-goog-api-key": agent.GEMINI_API_KEY},
+        json={"contents": [{"role": "user", "parts": [{"text": prompt}]}],
+              "generationConfig": {"responseMimeType": "application/json", "temperature": 1.0}},
+        timeout=90,
+    )
+    if not response.ok:
+        raise RuntimeError(f"Gemini story generation failed (HTTP {response.status_code}).")
+    return validate(json.loads(response.json()["candidates"][0]["content"]["parts"][0]["text"]))
+
+
+def validate(story: dict) -> dict:
+    scenes = story.get("scenes") or []
+    if not (story.get("title") and story.get("caption") and 4 <= len(scenes) <= 9):
+        raise ValueError("Story is incomplete.")
+    for scene in scenes:
+        if not str(scene.get("line", "")).strip():
+            raise ValueError("A scene has no line.")
+        if scene.get("background") not in render.BACKGROUNDS:
+            scene["background"] = "village_night"
+        scene["characters"] = [c for c in scene.get("characters", []) if c in render.CHARACTERS][:2] or ["man"]
+    if sum(len(s["line"]) for s in scenes) > 700:
+        raise ValueError("Story is too long.")
+    return story
+
+
+def speak(text: str, destination: Path) -> float:
+    """Voice one line with the account owner's ElevenLabs voice and return its length."""
+    response = requests.post(
+        f"https://api.elevenlabs.io/v1/text-to-speech/{os.environ['ELEVENLABS_VOICE_ID']}",
+        headers={"xi-api-key": os.environ["ELEVENLABS_API_KEY"]},
+        json={"text": text, "model_id": "eleven_multilingual_v2"}, timeout=120,
+    )
+    if not response.ok:
+        raise RuntimeError(f"ElevenLabs failed (HTTP {response.status_code}): {response.text[:300]}")
+    destination.write_bytes(response.content)
+    probe = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0",
+                            str(destination)], capture_output=True, text=True, check=True)
+    return float(probe.stdout)
+
+
+def build(story: dict, destination: Path, voiced: bool) -> None:
+    with tempfile.TemporaryDirectory() as tmp:
+        work = Path(tmp)
+        durations, voices = [], []
+        for i, scene in enumerate(story["scenes"]):
+            if voiced:
+                voices.append(work / f"v{i}.mp3")
+                durations.append(speak(scene["line"], voices[-1]) + 0.35)
+            else:
+                durations.append(max(2.2, len(scene["line"]) / 13))
+        render.render_video(story["scenes"], story["title"], durations, work / "video.mp4")
+        render.sound_bed(durations, work / "bed.wav")
+        command = ["ffmpeg", "-y", "-loglevel", "error", "-i", str(work / "video.mp4"), "-i", str(work / "bed.wav")]
+        filters, labels, start = [], "[1:a]", 0.0
+        for i, voice in enumerate(voices):
+            command += ["-i", str(voice)]
+            filters.append(f"[{i + 2}:a]adelay={int(start * 1000)}:all=1[a{i}]")
+            labels += f"[a{i}]"
+            start += durations[i]
+        if voices:
+            filters.append(f"{labels}amix=inputs={len(voices) + 1}:normalize=0[out]")
+            command += ["-filter_complex", ";".join(filters), "-map", "0:v", "-map", "[out]"]
+        command += ["-c:v", "copy", "-c:a", "aac", "-ar", "44100", "-b:a", "128k", "-shortest",
+                    "-movflags", "+faststart", str(destination)]
+        subprocess.run(command, check=True)
+
+
+def publish(user_id: str, caption: str, video: Path, dry_run: bool) -> str:
+    """Upload straight to Meta (resumable upload), so no public hosting is needed."""
+    container = agent.meta_request("POST", f"{user_id}/media", data={
+        "media_type": "REELS", "upload_type": "resumable", "caption": caption, "thumb_offset": "500"})["id"]
+    upload = requests.post(
+        f"https://rupload.facebook.com/ig-api-upload/{agent.GRAPH_VERSION}/{container}",
+        headers={"Authorization": f"OAuth {agent.INSTAGRAM_ACCESS_TOKEN}", "offset": "0",
+                 "file_size": str(video.stat().st_size)},
+        data=video.read_bytes(), timeout=300,
+    )
+    if not upload.ok:
+        raise RuntimeError(f"Reel upload failed (HTTP {upload.status_code}): {upload.text[:300]}")
+    for _ in range(40):
+        status = agent.meta_request("GET", container, params={"fields": "status_code"}).get("status_code")
+        if status == "FINISHED":
+            break
+        if status in {"ERROR", "EXPIRED"}:
+            raise RuntimeError(f"Instagram rejected the video: {status}.")
+        time.sleep(10)
+    else:
+        raise RuntimeError("Instagram did not finish processing the video.")
+    if dry_run:
+        return container
+    return agent.meta_request("POST", f"{user_id}/media_publish", data={"creation_id": container})["id"]
+
+
+def main() -> None:
+    dry_run = os.getenv("DRY_RUN", "").lower() == "true"
+    voiced = bool(os.getenv("ELEVENLABS_API_KEY") and os.getenv("ELEVENLABS_VOICE_ID"))
+    if not voiced and not dry_run:
+        print("::warning::No reel posted: add the ELEVENLABS_API_KEY and ELEVENLABS_VOICE_ID secrets.")
+        return
+    agent.require_secrets()
+    user_id = agent.resolve_instagram_user_id()
+    now = datetime.now(agent.TZ)
+    slot = f"{now.date().isoformat()}-{'am' if now.hour < 13 else 'pm'}"
+    ledger = agent.read_json(LEDGER, {"reels": []})
+    if not dry_run and any(r["slot"] == slot for r in ledger["reels"]):
+        print(f"Already posted for {slot}; skipping.")
+        return
+    refresh_scores(ledger)
+    genre = choose_genre(ledger["reels"], random.Random())
+    story = write_story(genre, ledger["reels"], research_instagram_trends())
+    OUTPUT.mkdir(exist_ok=True)
+    video = OUTPUT / "reel.mp4"
+    build(story, video, voiced)
+    media_id = publish(user_id, story["caption"], video, dry_run)
+    print(json.dumps({"genre": genre, "title": story["title"], "dry_run": dry_run, "voiced": voiced}, ensure_ascii=False))
+    if dry_run:
+        return
+    ledger["reels"].append({"slot": slot, "genre": genre, "title": story["title"], "media_id": media_id, "score": 0})
+    agent.write_json(LEDGER, ledger)
+    subprocess.run(["git", "add", "data/reels.json"], cwd=agent.ROOT, check=True)
+    subprocess.run(["git", "-c", "user.name=github-actions[bot]", "-c",
+                    "user.email=41898282+github-actions[bot]@users.noreply.github.com",
+                    "commit", "-m", f"Record reel {slot}"], cwd=agent.ROOT, check=True)
+    subprocess.run(["git", "pull", "--rebase", "origin", agent.BRANCH], cwd=agent.ROOT, check=True)
+    subprocess.run(["git", "push", "origin", "HEAD"], cwd=agent.ROOT, check=True)
+
+
+if __name__ == "__main__":
+    main()

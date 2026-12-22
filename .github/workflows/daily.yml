@@ -1,7 +1,5 @@
 name: Daily Instagram Agent
 on:
-  schedule:
-    - cron: "20 4 * * *"
   workflow_dispatch:
     inputs:
       dry_run:
