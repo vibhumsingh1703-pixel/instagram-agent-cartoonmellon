@@ -11,3 +11,10 @@ def test_validate_replaces_unknown_art():
 
 def test_every_genre_is_tried_before_repeating():
     assert reel.choose_genre([{"genre": "horror"}], random.Random(0)) == "mythology"
+
+
+def test_planned_topics_are_used_once_and_expire():
+    first = reel.next_topic([], "2026-12-22")
+    assert first["genre"] == "horror"
+    assert reel.next_topic([{"idea": first["idea"]}], "2026-12-22")["genre"] == "town"
+    assert reel.next_topic([], "2027-02-01") is None

@@ -17,6 +17,7 @@ from src import agent, render
 from src.trend_research import research_instagram_trends
 
 LEDGER = agent.ROOT / "data/reels.json"
+TOPICS = agent.ROOT / "data/topics.json"
 OUTPUT = agent.ROOT / "out"
 TTS_MODELS, TTS_VOICE = ("gemini-3.8-flash-tts", "gemini-3.8-flash-lite-tts"), "Achird"
 TTS_STYLE = ("A deep-voiced male Hindi storyteller: energetic, dramatic and full of emotion, with suspense, "
@@ -53,7 +54,14 @@ def choose_genre(reels: list[dict], rng: random.Random) -> str:
     return max(GENRES, key=lambda g: sum(scores[g]) / len(scores[g]) if scores[g] else 0)
 
 
-def write_story(genre: str, reels: list[dict], trends: str | None) -> dict:
+def next_topic(reels: list[dict], today: str) -> dict | None:
+    """Return the first planned topic that is still in date and not yet posted."""
+    used = {r.get("idea") for r in reels}
+    topics = agent.read_json(TOPICS, {"topics": []})["topics"]
+    return next((t for t in topics if t["idea"] not in used and t["until"] >= today), None)
+
+
+def write_story(genre: str, reels: list[dict], trends: str | None, idea: str | None = None) -> dict:
     best = sorted(reels, key=lambda r: r.get("score", 0), reverse=True)[:3]
     prompt = (
         f"Write one standalone Hindi (Devanagari) Instagram reel story: {GENRES[genre]}. Original wording, no "
@@ -66,6 +74,11 @@ def write_story(genre: str, reels: list[dict], trends: str | None) -> dict:
         "claims. Make the plot, setting and twist clearly different from earlier ones. Total spoken text under 480 characters. Do not repeat these titles: "
         + json.dumps([r["title"] for r in reels[-30:]], ensure_ascii=False)
         + ". Best performing so far: " + json.dumps([r["title"] for r in best], ensure_ascii=False)
+        + "\nThe first line must be a scroll-stopping hook of at most 10 words that opens a curiosity gap the story "
+        "really answers. "
+        + (f"Build the story on this planned topic: {idea}. " if idea else
+           "Build the story on a theme, season, festival or format that is trending now, using the hints below; "
+           "skip hints about news, politics, sport results, brands or real people. ")
         + (f"\nTrend hints (inspiration only):\n{trends}" if trends else "")
     )
     for attempt in range(5):
@@ -192,8 +205,10 @@ def main() -> None:
         print(f"Already posted for {slot}; skipping.")
         return
     refresh_scores(ledger)
-    genre = choose_genre(ledger["reels"], random.Random())
-    story = write_story(genre, ledger["reels"], research_instagram_trends())
+    topic = next_topic(ledger["reels"], now.date().isoformat())
+    genre = topic["genre"] if topic else choose_genre(ledger["reels"], random.Random())
+    idea = topic["idea"] if topic else None
+    story = write_story(genre, ledger["reels"], research_instagram_trends(), idea)
     OUTPUT.mkdir(exist_ok=True)
     video = OUTPUT / "reel.mp4"
     build(story, video, voiced=True)
@@ -201,7 +216,7 @@ def main() -> None:
     print(json.dumps({"genre": genre, "title": story["title"], "dry_run": dry_run}, ensure_ascii=False))
     if dry_run:
         return
-    ledger["reels"].append({"slot": slot, "genre": genre, "title": story["title"], "media_id": media_id, "score": 0})
+    ledger["reels"].append({"slot": slot, "genre": genre, "idea": idea, "title": story["title"], "media_id": media_id, "score": 0})
     agent.write_json(LEDGER, ledger)
     subprocess.run(["git", "add", "data/reels.json"], cwd=agent.ROOT, check=True)
     subprocess.run(["git", "-c", "user.name=github-actions[bot]", "-c",
