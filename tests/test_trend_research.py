@@ -1,39 +1,50 @@
 from __future__ import annotations
 
-import os
-import sys
 import unittest
-from pathlib import Path
-from unittest.mock import Mock, patch
+from unittest.mock import Mock
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+import requests
+
 from src.trend_research import research_instagram_trends
 
 
 class TrendResearchTests(unittest.TestCase):
-    def test_missing_key_skips_research(self):
-        with patch.dict(os.environ, {"PERPLEXITY_API_KEY": ""}):
-            self.assertIsNone(research_instagram_trends())
+    def test_collects_public_rss_items_without_api_key(self):
+        response = Mock()
+        response.content = b"""<?xml version="1.0"?><rss><channel>
+        <item><title>Animated short film trend</title><link>https://example.org/story</link>
+        <pubDate>Mon, 21 Dec 2026 10:00:00 GMT</pubDate>
+        <description>Creators discuss visual storytelling.</description></item>
+        </channel></rss>"""
+        response.raise_for_status.return_value = None
+        session = Mock()
+        session.get.return_value = response
 
-    def test_returns_agent_output_text(self):
-        response = Mock(output_text="  Recent story hooks to test.  ", id="resp_test")
-        client = Mock()
-        client.responses.create.return_value = response
-        with patch.dict(os.environ, {"PERPLEXITY_API_KEY": "test-key"}), patch(
-            "src.trend_research.Perplexity", return_value=client
-        ):
-            result = research_instagram_trends()
-        self.assertEqual(result, "Recent story hooks to test.")
-        client.responses.create.assert_called_once()
-        self.assertEqual(client.responses.create.call_args.kwargs["effort"], "low")
+        result = research_instagram_trends(session)
 
-    def test_api_failure_degrades_without_raising(self):
-        client = Mock()
-        client.responses.create.side_effect = RuntimeError("simulated provider failure")
-        with patch.dict(os.environ, {"PERPLEXITY_API_KEY": "test-key"}), patch(
-            "src.trend_research.Perplexity", return_value=client
-        ):
-            self.assertIsNone(research_instagram_trends())
+        self.assertIn("Animated short film trend", result)
+        self.assertIn("https://example.org/story", result)
+        self.assertIn("not verified Instagram engagement metrics", result)
+        self.assertEqual(session.get.call_count, 3)
+
+    def test_returns_none_when_all_feeds_fail(self):
+        session = Mock()
+        session.get.side_effect = requests.RequestException("offline")
+        self.assertIsNone(research_instagram_trends(session))
+
+    def test_skips_invalid_feed_and_uses_valid_feed(self):
+        bad = Mock()
+        bad.content = b"not xml"
+        bad.raise_for_status.return_value = None
+        good = Mock()
+        good.content = b"<rss><channel><item><title>Fresh cartoon idea</title></item></channel></rss>"
+        good.raise_for_status.return_value = None
+        session = Mock()
+        session.get.side_effect = [bad, good, requests.RequestException("offline")]
+
+        result = research_instagram_trends(session)
+
+        self.assertIn("Fresh cartoon idea", result)
 
 
 if __name__ == "__main__":
