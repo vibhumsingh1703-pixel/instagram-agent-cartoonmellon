@@ -63,7 +63,7 @@ Never paste tokens, app secrets or API keys into chat, source code, issues, or c
 
 GitHub Actions runs daily at 04:20 UTC (09:50 India time). It generates a story with Gemini, requests one illustration from Pollinations Classic, converts it to JPEG, makes the image publicly reachable from this repository, creates an Instagram media container, checks that the container is ready, and calls media_publish through graph.facebook.com.
 
-Run manually from **Actions → Daily Instagram Agent → Run workflow**. A manual run can publish immediately; do not run it just to test credentials unless you are ready for a real post.
+Run manually from **Actions → Daily Instagram Agent → Run workflow**. A manual run defaults to a dry run (no post); untick dry_run to publish immediately.
 
 The separate **Validate Instagram and Gemini Credentials** workflow checks API-key access and the Meta account mapping without generating an image or publishing a post.
 
@@ -79,7 +79,7 @@ The publisher does not consume DMs, comments or real-time event notifications, s
 - This version publishes feed image posts only. It does not automate comment replies, DMs, moderation, or comprehensive insights.
 - It does not mass-follow, mass-like, send unsolicited DMs, or spam comments.
 - Instagram API publishing is subject to Meta's permissions, token validity, media requirements and rate limits.
-- A manual workflow run can publish a real post. Do not use it as a harmless credential test.
+- A manual workflow run publishes a real post only when dry_run is unticked.
 - If a publish request times out after Meta accepted it, check the Instagram account before manually rerunning; a network timeout can leave the outcome uncertain.
 
 ## Local development

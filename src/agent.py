@@ -147,7 +147,7 @@ def meta_request(method: str, endpoint: str, **kwargs) -> dict:
     return response.json()
 
 
-def publish_instagram_post(instagram_user_id: str, caption: str, media_url: str) -> dict:
+def publish_instagram_post(instagram_user_id: str, caption: str, media_url: str, dry_run: bool = False) -> dict:
     created = meta_request("POST", f"{instagram_user_id}/media", data={"image_url": media_url, "caption": caption})
     container_id = created.get("id")
     if not container_id:
@@ -163,6 +163,8 @@ def publish_instagram_post(instagram_user_id: str, caption: str, media_url: str)
         time.sleep(5)
     if status != "FINISHED":
         raise RuntimeError(f"Instagram media container was not ready; last status: {status}.")
+    if dry_run:
+        return {"container_id": container_id}
     published = meta_request("POST", f"{instagram_user_id}/media_publish", data={"creation_id": container_id})
     if not published.get("id"):
         raise RuntimeError("Instagram API did not confirm a published media ID.")
@@ -180,22 +182,26 @@ def commit_state() -> None:
 
 
 def main() -> None:
+    dry_run = os.getenv("DRY_RUN", "").lower() == "true"
     require_secrets()
     instagram_user_id = resolve_instagram_user_id()
     today = datetime.now(TZ).date().isoformat()
     ledger = read_json(LEDGER_FILE, {"published_dates": []})
-    if today in ledger.get("published_dates", []):
+    if not dry_run and today in ledger.get("published_dates", []):
         print(f"Already published a post for {today}; skipping duplicate.")
         return
     state = read_json(STORY_FILE, {"series_title": None, "episode": 0, "premise": None, "continuity": [], "updated_at": None})
     trend_research = research_instagram_trends()
     episode = generate_episode(state, trend_research)
     stamp = datetime.now(TZ).strftime("%Y%m%d")
-    image_path = MEDIA_DIR / f"cartoonmellon-{stamp}-episode-{episode['episode']}.jpg"
+    image_path = MEDIA_DIR / f"cartoonmellon-{stamp}-episode-{episode['episode']}{'-test' if dry_run else ''}.jpg"
     generate_image(episode["image_prompt"], image_path)
     media_url = git_publish_media(image_path)
     time.sleep(5)
-    result = publish_instagram_post(instagram_user_id, episode["caption"], media_url)
+    result = publish_instagram_post(instagram_user_id, episode["caption"], media_url, dry_run)
+    if dry_run:
+        print(json.dumps({"dry_run": "passed, nothing published", "caption": episode["caption"], "image": media_url}, ensure_ascii=False, indent=2))
+        return
     write_json(STORY_FILE, {
         "series_title": episode["series_title"], "episode": episode["episode"], "premise": episode["premise"],
         "continuity": (state.get("continuity", []) + [episode["continuity"]])[-5:],
