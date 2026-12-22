@@ -18,8 +18,8 @@ from src.trend_research import research_instagram_trends
 
 LEDGER = agent.ROOT / "data/reels.json"
 OUTPUT = agent.ROOT / "out"
-TTS_MODELS, TTS_VOICE = ("gemini-3.8-flash-tts", "gemini-3.8-flash-lite-tts"), "Algenib"
-TTS_STYLE = ("A very deep-voiced male Hindi storyteller: energetic, dramatic and full of emotion, with suspense, "
+TTS_MODELS, TTS_VOICE = ("gemini-3.8-flash-tts", "gemini-3.8-flash-lite-tts"), "Achird"
+TTS_STYLE = ("A deep-voiced male Hindi storyteller: energetic, dramatic and full of emotion, with suspense, "
              "wonder and punchy emphasis that follow the meaning of the line. Brisk pace.")
 GENRES = {
     "horror": "a family-friendly Indian village mystery with a chill ending; no gore, no death shown",
