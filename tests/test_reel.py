@@ -56,3 +56,23 @@ def test_manual_slot_uses_nearest_scheduled_time():
     tz = ZoneInfo("Asia/Kolkata")
     assert reel.slot_key(datetime(2026, 12, 22, 15, 10, tzinfo=tz)) == "2026-12-22-15:00"
     assert reel.slot_key(datetime(2026, 12, 22, 19, 40, tzinfo=tz)) == "2026-12-22-19:30"
+
+
+def test_narrate_falls_back_to_offline_espeak_after_gemini_limits(tmp_path, monkeypatch):
+    calls = []
+    def fail_gemini(text, path, model):
+        calls.append(model)
+        raise RuntimeError("quota exhausted")
+    monkeypatch.setattr(reel, "speak", fail_gemini)
+    def fake_run(command, **kwargs):
+        if command[0] == "espeak-ng":
+            from pathlib import Path
+            Path(command[command.index("-w") + 1]).write_bytes(b"fake wav")
+            return type("Result", (), {"stdout": "", "stderr": ""})()
+        if command[0] == "ffprobe":
+            return type("Result", (), {"stdout": "2.5", "stderr": ""})()
+        raise AssertionError(command)
+    monkeypatch.setattr(reel.subprocess, "run", fake_run)
+    voices, durations = reel.narrate(["यह एक कहानी है", "और यह उसका अंत है"], tmp_path)
+    assert calls == list(reel.TTS_MODELS)
+    assert len(voices) == 2 and durations == [2.75, 2.75]
