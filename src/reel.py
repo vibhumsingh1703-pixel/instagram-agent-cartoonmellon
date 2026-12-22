@@ -210,16 +210,31 @@ def find_pauses(audio: Path) -> list[float]:
 
 
 def narrate(lines: list[str], work: Path) -> tuple[list[Path], list[float]]:
-    """Voice the whole story in one request: the free tier allows only 10 a day per model."""
+    """Prefer Gemini TTS, then use offline eSpeak so free-tier quotas cannot block publishing."""
     voice = work / "voice.wav"
     for model in TTS_MODELS:
         try:
             total = speak("\n\n".join(lines), voice, model)
             return [voice], scene_durations(lines, total, find_pauses(voice))
         except RuntimeError as exc:
-            if model == TTS_MODELS[-1]:
-                raise
-            print(f"{model} unavailable, trying the next voice model: {exc}")
+            print(f"{model} unavailable, trying the next voice option: {exc}")
+
+    # eSpeak NG is installed on the GitHub runner; it needs no API key or paid service.
+    lang = "hi" if any(re.search(r"[\u0900-\u097F]", line) for line in lines) else "en-us"
+    voices, durations = [], []
+    for index, line in enumerate(lines):
+        path = work / f"offline-voice-{index}.wav"
+        subprocess.run(
+            ["espeak-ng", "-v", lang, "-s", "158", "-a", "165", "-w", str(path), line],
+            check=True, capture_output=True, text=True,
+        )
+        voices.append(path)
+        probe = subprocess.run(
+            ["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", str(path)],
+            capture_output=True, text=True, check=True,
+        )
+        durations.append(float(probe.stdout) + 0.25)
+    return voices, durations
 
 
 def build(story: dict, destination: Path, voiced: bool) -> None:
