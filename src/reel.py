@@ -64,13 +64,17 @@ def write_story(genre: str, reels: list[dict], trends: str | None) -> dict:
         + ". Best performing so far: " + json.dumps([r["title"] for r in best], ensure_ascii=False)
         + (f"\nTrend hints (inspiration only):\n{trends}" if trends else "")
     )
-    response = requests.post(
-        f"https://generativelanguage.googleapis.com/v1beta/models/{agent.GEMINI_MODEL}:generateContent",
-        headers={"x-goog-api-key": agent.GEMINI_API_KEY},
-        json={"contents": [{"role": "user", "parts": [{"text": prompt}]}],
-              "generationConfig": {"responseMimeType": "application/json", "temperature": 1.0}},
-        timeout=90,
-    )
+    for attempt in range(5):
+        response = requests.post(
+            f"https://generativelanguage.googleapis.com/v1beta/models/{agent.GEMINI_MODEL}:generateContent",
+            headers={"x-goog-api-key": agent.GEMINI_API_KEY},
+            json={"contents": [{"role": "user", "parts": [{"text": prompt}]}],
+                  "generationConfig": {"responseMimeType": "application/json", "temperature": 1.0}},
+            timeout=90,
+        )
+        if response.status_code not in (429, 500, 502, 503) or attempt == 4:
+            break
+        time.sleep(30 * (attempt + 1))
     if not response.ok:
         raise RuntimeError(f"Gemini story generation failed (HTTP {response.status_code}).")
     return validate(json.loads(response.json()["candidates"][0]["content"]["parts"][0]["text"]))
