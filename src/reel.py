@@ -112,10 +112,9 @@ def validate(story: dict) -> dict:
     return story
 
 
-def speak(text: str, destination: Path) -> float:
+def speak(text: str, destination: Path, model: str) -> float:
     """Voice one line with a prebuilt Gemini voice and return its length."""
     for attempt in range(6):
-        model = TTS_MODELS[0] if attempt < 4 else TTS_MODELS[1]  # fall back if the richer model is unavailable
         response = requests.post(
             "https://generativelanguage.googleapis.com/v1beta/interactions",
             headers={"x-goog-api-key": agent.GEMINI_API_KEY},
@@ -141,16 +140,25 @@ def speak(text: str, destination: Path) -> float:
     return float(probe.stdout)
 
 
+def narrate(lines: list[str], work: Path) -> tuple[list[Path], list[float]]:
+    """Voice every line with one model, so the narrator sounds the same throughout."""
+    for model in TTS_MODELS:
+        voices = [work / f"v{i}.wav" for i in range(len(lines))]
+        try:
+            return voices, [speak(line, path, model) + 0.35 for line, path in zip(lines, voices)]
+        except RuntimeError as exc:
+            if model == TTS_MODELS[-1]:
+                raise
+            print(f"{model} unavailable, redoing the whole reel with the backup voice model: {exc}")
+
+
 def build(story: dict, destination: Path, voiced: bool) -> None:
     with tempfile.TemporaryDirectory() as tmp:
         work = Path(tmp)
-        durations, voices = [], []
-        for i, scene in enumerate(story["scenes"]):
-            if voiced:
-                voices.append(work / f"v{i}.wav")
-                durations.append(speak(scene["line"], voices[-1]) + 0.35)
-            else:
-                durations.append(max(2.2, len(scene["line"]) / 13))
+        if voiced:
+            voices, durations = narrate([s["line"] for s in story["scenes"]], work)
+        else:
+            voices, durations = [], [max(2.2, len(s["line"]) / 13) for s in story["scenes"]]
         render.render_video(story["scenes"], story["title"], durations, work / "video.mp4")
         render.sound_bed(durations, work / "bed.wav")
         command = ["ffmpeg", "-y", "-loglevel", "error", "-i", str(work / "video.mp4"), "-i", str(work / "bed.wav")]
