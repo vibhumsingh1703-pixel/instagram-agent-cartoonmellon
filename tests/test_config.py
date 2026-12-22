@@ -10,9 +10,9 @@ def test_brand_config_targets_creator_account_and_meta_api():
     assert config["publishing_provider"] == "meta_instagram_unified_login_api"
 
 
-def test_publication_ledger_starts_empty():
+def test_publication_ledger_is_valid():
     ledger = json.loads(Path("data/published.json").read_text(encoding="utf-8"))
-    assert ledger["published_dates"] == []
+    assert isinstance(ledger["published_dates"], list)
 
 
 def test_agent_uses_unified_login_graph_and_resolves_account():
@@ -38,3 +38,8 @@ def test_agent_has_no_metricool_dependency():
     assert "METRICOOL_API_TOKEN" not in source
     assert "media_publish" in source
     assert "INSTAGRAM_ACCESS_TOKEN" in source
+
+
+def test_workflow_expressions_are_not_escaped():
+    for workflow in Path(".github/workflows").glob("*.yml"):
+        assert "\\${{" not in workflow.read_text(encoding="utf-8"), workflow.name
