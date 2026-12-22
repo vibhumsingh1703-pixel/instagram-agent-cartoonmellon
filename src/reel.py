@@ -102,7 +102,7 @@ def validate(story: dict) -> dict:
 def speak(text: str, destination: Path) -> float:
     """Voice one line with a prebuilt Gemini voice and return its length."""
     for attempt in range(6):
-        model = TTS_MODELS[0] if attempt < 2 else TTS_MODELS[1]  # fall back if the richer model is unavailable
+        model = TTS_MODELS[0] if attempt < 4 else TTS_MODELS[1]  # fall back if the richer model is unavailable
         response = requests.post(
             "https://generativelanguage.googleapis.com/v1beta/interactions",
             headers={"x-goog-api-key": agent.GEMINI_API_KEY},
