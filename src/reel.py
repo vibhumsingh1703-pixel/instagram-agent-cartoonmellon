@@ -4,7 +4,6 @@ from __future__ import annotations
 import base64
 import json
 import os
-import random
 import subprocess
 import tempfile
 import time
@@ -19,13 +18,14 @@ from src.trend_research import research_instagram_trends
 LEDGER = agent.ROOT / "data/reels.json"
 TOPICS = agent.ROOT / "data/topics.json"
 OUTPUT = agent.ROOT / "out"
+SEQUENCE = ("horror", "town", "mythology", "science", "trending")
 TTS_MODELS, TTS_VOICE = ("gemini-3.8-flash-tts", "gemini-3.8-flash-lite-tts"), "Achird"
 TTS_STYLE = ("A deep-voiced male Hindi storyteller: energetic, dramatic and full of emotion, with suspense, "
              "wonder and punchy emphasis that follow the meaning of the line. Brisk pace.")
 GENRES = {
     "horror": "a family-friendly Indian village mystery with a chill ending; no gore, no death shown",
     "mythology": "a respectful retelling of a well-known Puranic or epic tale, faithful to the traditional story",
-    "town": "an 'इस शहर में...' tale about a blocky-toy-style town with one strange rule (use block_boy and block_girl); never mention any game or brand",
+    "town": "an 'In this town' tale whose first line begins with 'इस शहर में' and whose title does too, about a blocky-toy-style town with one strange rule (use block_boy and block_girl); never mention any game or brand",
     "science": "a surprising science fact told as a mini story; use only well-established textbook science and no health advice",
     "trending": "a light everyday what-if or relatable comedy inspired by a current harmless trend; no news, politics or real people",
 }
@@ -42,24 +42,19 @@ def refresh_scores(ledger: dict) -> None:
         entry["score"] = data.get("like_count", 0) + 3 * data.get("comments_count", 0)
 
 
-def choose_genre(reels: list[dict], rng: random.Random) -> str:
-    """Try every genre first; then mostly repeat what performs, and keep exploring."""
-    used = [r["genre"] for r in reels]
-    untried = [g for g in GENRES if g not in used]
-    if untried:
-        return untried[0]
-    options = [g for g in GENRES if g != used[-1]]  # never the same type twice in a row
-    if rng.random() < 0.3:
-        return rng.choice(options)
-    scores = {g: [r.get("score", 0) for r in reels[-20:] if r["genre"] == g] for g in GENRES}
-    return max(options, key=lambda g: sum(scores[g]) / len(scores[g]) if scores[g] else 0)
+def choose_genre(reels: list[dict]) -> str:
+    """Follow the fixed sequence, then start again."""
+    if not reels:
+        return SEQUENCE[0]
+    last = reels[-1]["genre"]
+    return SEQUENCE[(SEQUENCE.index(last) + 1) % len(SEQUENCE)]
 
 
-def next_topic(reels: list[dict], today: str) -> dict | None:
+def next_topic(reels: list[dict], today: str, genre: str) -> dict | None:
     """Return the first planned topic that is still in date and not yet posted."""
     used = {r.get("idea") for r in reels}
     topics = agent.read_json(TOPICS, {"topics": []})["topics"]
-    return next((t for t in topics if t["idea"] not in used and t["until"] >= today), None)
+    return next((t for t in topics if t["genre"] == genre and t["idea"] not in used and t["until"] >= today), None)
 
 
 def write_story(genre: str, reels: list[dict], trends: str | None, idea: str | None = None) -> dict:
@@ -214,8 +209,8 @@ def main() -> None:
         print(f"Already posted for {slot}; skipping.")
         return
     refresh_scores(ledger)
-    topic = next_topic(ledger["reels"], now.date().isoformat())
-    genre = topic["genre"] if topic else choose_genre(ledger["reels"], random.Random())
+    genre = choose_genre(ledger["reels"])
+    topic = next_topic(ledger["reels"], now.date().isoformat(), genre)
     idea = topic["idea"] if topic else None
     story = write_story(genre, ledger["reels"], research_instagram_trends(), idea)
     OUTPUT.mkdir(exist_ok=True)

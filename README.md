@@ -90,4 +90,4 @@ Python 3.11+. Install requirements, copy .env.example to .env, fill the Gemini a
 ## Story reels
 
 `.github/workflows/reels.yml` posts an original animated Hindi reel at 9:00 AM and 4:00 PM IST, narrated by a prebuilt Gemini voice (uses `GEMINI_API_KEY`).
-Genres that earn more likes and comments are repeated more often. The older image post now runs only by hand.
+Reels rotate: horror, In this town, mythology, science, trending, then repeat with new topics. The older image post now runs only by hand.

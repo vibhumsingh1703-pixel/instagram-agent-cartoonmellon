@@ -1,5 +1,3 @@
-import random
-
 from src import reel
 
 
@@ -9,16 +7,19 @@ def test_validate_replaces_unknown_art():
     assert scene["background"] == "village_night" and scene["characters"] == ["man"]
 
 
-def test_every_genre_is_tried_before_repeating():
-    assert reel.choose_genre([{"genre": "horror"}], random.Random(0)) == "mythology"
+def test_genres_follow_the_sequence_and_repeat():
+    reels, seen = [], []
+    for _ in range(len(reel.SEQUENCE) + 1):
+        seen.append(reel.choose_genre(reels))
+        reels.append({"genre": seen[-1]})
+    assert seen == [*reel.SEQUENCE, reel.SEQUENCE[0]]
 
 
-def test_planned_topics_are_used_once_and_expire():
-    first = reel.next_topic([], "2026-12-22")
+def test_planned_topics_match_the_genre_and_are_used_once():
+    first = reel.next_topic([], "2026-12-22", "horror")
     assert first["genre"] == "horror"
-    assert reel.next_topic([{"idea": first["idea"]}], "2026-12-22")["genre"] == "town"
-    assert reel.next_topic([], "2027-02-01") is None
-
+    assert reel.next_topic([{"idea": first["idea"]}], "2026-12-22", "horror") is None
+    assert reel.next_topic([], "2027-02-01", "town") is None
 
 def test_one_voice_model_for_the_whole_reel(tmp_path, monkeypatch):
     calls = []
@@ -32,8 +33,3 @@ def test_one_voice_model_for_the_whole_reel(tmp_path, monkeypatch):
     monkeypatch.setattr(reel, "speak", fake)
     reel.narrate(["a", "b"], tmp_path)
     assert calls[-2:] == [reel.TTS_MODELS[1]] * 2
-
-
-def test_genre_always_switches():
-    reels = [{"genre": g, "score": 1} for g in reel.GENRES] + [{"genre": "horror", "score": 99}]
-    assert all(reel.choose_genre(reels, random.Random(i)) != "horror" for i in range(30))
