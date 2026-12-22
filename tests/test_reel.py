@@ -33,3 +33,22 @@ def test_one_voice_model_for_the_whole_reel(tmp_path, monkeypatch):
     monkeypatch.setattr(reel, "speak", fake)
     reel.narrate(["a", "b"], tmp_path)
     assert calls[-2:] == [reel.TTS_MODELS[1]] * 2
+
+
+def test_daily_schedule_triggers_have_distinct_slots():
+    from datetime import datetime
+    from zoneinfo import ZoneInfo
+
+    now = datetime(2026, 12, 22, 19, 31, tzinfo=ZoneInfo("Asia/Kolkata"))
+    assert reel.slot_key(now, "30 9 * * *") == "2026-12-22-15:00"
+    assert reel.slot_key(now, "0 14 * * *") == "2026-12-22-19:30"
+    assert reel.slot_key(now, None) == "2026-12-22-19:30"
+
+
+def test_manual_slot_uses_nearest_scheduled_time():
+    from datetime import datetime
+    from zoneinfo import ZoneInfo
+
+    tz = ZoneInfo("Asia/Kolkata")
+    assert reel.slot_key(datetime(2026, 12, 22, 15, 10, tzinfo=tz)) == "2026-12-22-15:00"
+    assert reel.slot_key(datetime(2026, 12, 22, 19, 40, tzinfo=tz)) == "2026-12-22-19:30"
