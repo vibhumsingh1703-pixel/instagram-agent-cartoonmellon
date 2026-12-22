@@ -21,6 +21,7 @@ def test_planned_topics_match_the_genre_and_are_used_once():
     assert reel.next_topic([{"idea": first["idea"]}], "2026-12-22", "horror") is None
     assert reel.next_topic([], "2027-02-01", "horror") is None
 
+
 def test_one_voice_model_for_the_whole_reel(tmp_path, monkeypatch):
     calls = []
 
@@ -41,7 +42,8 @@ def test_daily_schedule_triggers_have_distinct_slots():
 
     now = datetime(2026, 12, 22, 19, 31, tzinfo=ZoneInfo("Asia/Kolkata"))
     assert reel.slot_key(now, "30 9 * * *") == "2026-12-22-15:00"
-    assert reel.slot_key(now, "0 14 * * *") == "2026-12-22-19:30"
+    for retry in ("55 13 * * *", "10 14 * * *", "25 14 * * *"):
+        assert reel.slot_key(now, retry) == "2026-12-22-19:30"
     assert reel.slot_key(now, None) == "2026-12-22-19:30"
 
 

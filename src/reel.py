@@ -31,7 +31,7 @@ GENRES = {
 }
 
 
-SCHEDULE_SLOTS = {"30 9 * * *": "15:00", "0 14 * * *": "19:30"}
+SCHEDULE_SLOTS = {"30 9 * * *": "15:00", "55 13 * * *": "19:30", "10 14 * * *": "19:30", "25 14 * * *": "19:30"}
 
 
 def slot_key(now: datetime, schedule_cron: str | None = None) -> str:
