@@ -31,15 +31,64 @@ GENRES = {
 }
 
 
+SCHEDULE_SLOTS = {"30 9 * * *": "15:00", "0 14 * * *": "19:30"}
+
+
+def slot_key(now: datetime, schedule_cron: str | None = None) -> str:
+    """Give the two daily schedule triggers separate, stable idempotency keys."""
+    clock = SCHEDULE_SLOTS.get(schedule_cron or "")
+    if clock is None:
+        minutes = now.hour * 60 + now.minute
+        clock = min(("15:00", "19:30"), key=lambda value: abs(
+            minutes - (int(value[:2]) * 60 + int(value[3:]))
+        ))
+    return f"{now.date().isoformat()}-{clock}"
+
+
+def _insight_values(payload: dict) -> dict:
+    """Normalize Meta's media-insights response into simple metric/value pairs."""
+    values = {}
+    for item in payload.get("data", []):
+        name = item.get("name")
+        if not name:
+            continue
+        if "total_value" in item:
+            value = item["total_value"].get("value")
+        else:
+            points = item.get("values") or []
+            value = points[-1].get("value") if points else None
+        if value is not None:
+            values[name] = value
+    return values
+
+
 def refresh_scores(ledger: dict) -> None:
-    """Read likes and comments (available with instagram_basic) for recent reels."""
+    """Refresh public engagement and available Reel Insights for recent posts."""
     for entry in ledger["reels"][-20:]:
         try:
             data = agent.meta_request("GET", entry["media_id"], params={"fields": "like_count,comments_count"})
+            entry["likes"] = data.get("like_count", 0)
+            entry["comments"] = data.get("comments_count", 0)
+            entry["score"] = entry["likes"] + 3 * entry["comments"]
         except (RuntimeError, requests.RequestException) as exc:
-            print(f"Could not read results for {entry['media_id']}: {type(exc).__name__}")
-            continue
-        entry["score"] = data.get("like_count", 0) + 3 * data.get("comments_count", 0)
+            print(f"Could not read engagement for {entry['media_id']}: {type(exc).__name__}")
+        try:
+            insights = agent.meta_request(
+                "GET", f"{entry['media_id']}/insights",
+                params={"metric": "views,reach,shares,saved,total_interactions"}
+            )
+            entry["insights"] = _insight_values(insights)
+            entry["insights_checked_at"] = datetime.now(agent.TZ).isoformat()
+        except (RuntimeError, requests.RequestException) as exc:
+            print(f"Reel Insights unavailable for {entry['media_id']}: {type(exc).__name__}")
+        try:
+            watch = agent.meta_request(
+                "GET", f"{entry['media_id']}/insights",
+                params={"metric": "ig_reels_avg_watch_time,ig_reels_video_view_total_time"}
+            )
+            entry.setdefault("insights", {}).update(_insight_values(watch))
+        except (RuntimeError, requests.RequestException) as exc:
+            print(f"Watch-time Insights unavailable for {entry['media_id']}: {type(exc).__name__}")
 
 
 def choose_genre(reels: list[dict]) -> str:
@@ -204,7 +253,7 @@ def main() -> None:
     agent.require_secrets()
     user_id = agent.resolve_instagram_user_id()
     now = datetime.now(agent.TZ)
-    slot = f"{now.date().isoformat()}-{'am' if now.hour < 13 else 'pm'}"
+    slot = slot_key(now, os.getenv("SCHEDULE_CRON", "").strip() or None)
     ledger = agent.read_json(LEDGER, {"reels": []})
     if not dry_run and any(r["slot"] == slot for r in ledger["reels"]):
         print(f"Already posted for {slot}; skipping.")
@@ -221,7 +270,7 @@ def main() -> None:
     print(json.dumps({"genre": genre, "title": story["title"], "dry_run": dry_run}, ensure_ascii=False))
     if dry_run:
         return
-    ledger["reels"].append({"slot": slot, "genre": genre, "idea": idea, "title": story["title"], "media_id": media_id, "score": 0})
+    ledger["reels"].append({"slot": slot, "genre": genre, "idea": idea, "title": story["title"], "media_id": media_id, "score": 0, "published_at": now.isoformat()})
     agent.write_json(LEDGER, ledger)
     subprocess.run(["git", "add", "data/reels.json"], cwd=agent.ROOT, check=True)
     subprocess.run(["git", "-c", "user.name=github-actions[bot]", "-c",
