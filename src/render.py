@@ -30,8 +30,9 @@ def ease(t: float) -> float:
     return t * t * (3 - 2 * t)
 
 
-def font(size: int) -> ImageFont.FreeTypeFont:
-    for path in ("/usr/share/fonts/truetype/noto/NotoSansDevanagari-Bold.ttf",
+def font(size: int, text: str = "") -> ImageFont.FreeTypeFont:
+    latin = ("/usr/share/fonts/truetype/noto/NotoSans-Bold.ttf",) if text.isascii() else ()
+    for path in latin + ("/usr/share/fonts/truetype/noto/NotoSansDevanagari-Bold.ttf",
                  "/usr/share/fonts/truetype/freefont/FreeSansBold.ttf"):
         if Path(path).exists():
             return ImageFont.truetype(path, size)
@@ -298,11 +299,11 @@ def spotlight(cx: int, cy: int) -> Image.Image:
 
 def caption(img: Image.Image, words: str, accent=(255, 214, 40)):
     d = ImageDraw.Draw(img)
-    f = font(88)
+    f = font(88, words)
     parts = words.split()
     total = d.textlength(words, font=f)
     if total > W - 160:
-        f = font(int(88 * (W - 160) / total))
+        f = font(int(88 * (W - 160) / total), words)
         total = d.textlength(words, font=f)
     x = (W - total) / 2
     key = max(range(len(parts)), key=lambda i: len(parts[i]))
@@ -314,7 +315,7 @@ def caption(img: Image.Image, words: str, accent=(255, 214, 40)):
 def title_card(img: Image.Image, title: str):
     d = ImageDraw.Draw(img)
     words, lines = title.split(), [""]
-    f = font(110)
+    f = font(110, title)
     for word in words:
         trial = (lines[-1] + " " + word).strip()
         if d.textlength(trial, font=f) > W - 180 and lines[-1]:

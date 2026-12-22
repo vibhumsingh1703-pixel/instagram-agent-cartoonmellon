@@ -20,12 +20,12 @@ TOPICS = agent.ROOT / "data/topics.json"
 OUTPUT = agent.ROOT / "out"
 SEQUENCE = ("horror", "town", "mythology", "science", "trending")
 TTS_MODELS, TTS_VOICE = ("gemini-3.8-flash-tts", "gemini-3.8-flash-lite-tts"), "Achird"
-TTS_STYLE = ("A deep-voiced male Hindi storyteller: energetic, dramatic and full of emotion, with suspense, "
+TTS_STYLE = ("A deep-voiced male storyteller: energetic, dramatic and full of emotion, with suspense, "
              "wonder and punchy emphasis that follow the meaning of the line. Brisk pace.")
 GENRES = {
     "horror": "a family-friendly Indian village mystery with a chill ending; no gore, no death shown",
     "mythology": "a respectful retelling of a well-known Puranic or epic tale, faithful to the traditional story",
-    "town": "an 'In this town' tale whose first line begins with 'इस शहर में' and whose title does too, about a blocky-toy-style town with one strange rule (use block_boy and block_girl); never mention any game or brand",
+    "town": "an 'In this town' tale, entirely in English; the first line and the title begin with 'In this town'; it is about a blocky-toy-style town with one strange rule (use block_boy and block_girl); never mention any game or brand",
     "science": "a surprising science fact told as a mini story; use only well-established textbook science and no health advice",
     "trending": "a light everyday what-if or relatable comedy inspired by a current harmless trend; no news, politics or real people",
 }
@@ -59,9 +59,10 @@ def next_topic(reels: list[dict], today: str, genre: str) -> dict | None:
 
 def write_story(genre: str, reels: list[dict], trends: str | None, idea: str | None = None) -> dict:
     best = sorted(reels, key=lambda r: r.get("score", 0), reverse=True)[:3]
+    language = "simple English only, with no Hindi" if genre == "town" else "Hindi (Devanagari)"
     prompt = (
-        f"Write one standalone Hindi (Devanagari) Instagram reel story: {GENRES[genre]}. Original wording, no "
-        "copyrighted characters. Return JSON: title (max 6 words), caption (Hindi hook, one genuine question about the story, "
+        f"Write one standalone Instagram reel story in {language}: {GENRES[genre]}. Original wording, no "
+        "copyrighted characters. Return JSON: title (max 6 words), caption ({language} hook, one genuine question about the story, "
         "the line 'Story, art and voiceover are AI-assisted', 3-5 relevant hashtags), scenes (6-7 items, each with line: one spoken sentence "
         f"of 6-14 words; background: one of {', '.join(render.BACKGROUNDS)}; characters: 1-2 of "
         f"{', '.join(render.CHARACTERS)}, speaker first). The first line is a strong hook and the last is the twist. "
