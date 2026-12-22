@@ -105,8 +105,13 @@ def generate_episode(state: dict, trend_research: str | None = None) -> dict:
 def generate_image(prompt: str, destination: Path) -> None:
     """Use Pollinations Classic: documented no-key, no-account, no-payment image generation."""
     url = f"https://image.pollinations.ai/prompt/{quote(prompt, safe='')}"
-    response = requests.get(url, params={"width": 768, "height": 960, "nologo": "true"},
-                            headers={"Accept": "image/*"}, timeout=180)
+    for attempt in range(5):
+        response = requests.get(url, params={"width": 768, "height": 960, "nologo": "true"},
+                                headers={"Accept": "image/*"}, timeout=180)
+        if response.ok or response.status_code < 429 or attempt == 4:
+            break
+        print(f"Image service busy (HTTP {response.status_code}); retrying.")
+        time.sleep(60)
     if not response.ok:
         raise RuntimeError(f"Free image generation failed (HTTP {response.status_code}).")
     if not response.headers.get("Content-Type", "").lower().startswith("image/"):
