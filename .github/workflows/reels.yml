@@ -1,9 +1,9 @@
 name: Story Reels
 on:
   schedule:
-    # 9:00 AM and 4:00 PM IST, plus backups because GitHub often starts late. A slot only posts once.
-    - cron: "30,45 3,10 * * *"
-    - cron: "7,37 4,11 * * *"
+    # 3:00 PM and 7:30 PM IST (UTC+5:30). Replaces the previous 9:00 AM / 4:00 PM slots.
+    - cron: "30 9 * * *"
+    - cron: "0 14 * * *"
   workflow_dispatch:
     inputs:
       dry_run:
