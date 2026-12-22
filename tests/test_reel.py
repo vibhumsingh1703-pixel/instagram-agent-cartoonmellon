@@ -18,8 +18,8 @@ def test_genres_follow_the_sequence_and_repeat():
 def test_planned_topics_match_the_genre_and_are_used_once():
     first = reel.next_topic([], "2026-12-22", "horror")
     assert first["genre"] == "horror"
-    assert reel.next_topic([{"idea": first["idea"]}], "2026-12-22", "horror") is None
-    assert reel.next_topic([], "2027-02-01", "horror") is None
+    assert reel.next_topic([{"idea": first["idea"]}], "2026-12-22", "horror")["idea"] != first["idea"]
+    assert reel.next_topic([], "2028-01-01", "horror") is None
 
 
 def test_one_voice_model_for_the_whole_reel(tmp_path, monkeypatch):

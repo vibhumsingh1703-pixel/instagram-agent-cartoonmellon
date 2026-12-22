@@ -262,7 +262,8 @@ def main() -> None:
     genre = choose_genre(ledger["reels"])
     topic = next_topic(ledger["reels"], now.date().isoformat(), genre)
     idea = topic["idea"] if topic else None
-    story = write_story(genre, ledger["reels"], research_instagram_trends(), idea)
+    brief = f"{idea}. Use this exact first line: {topic['hook']}" if topic and topic.get("hook") else idea
+    story = write_story(genre, ledger["reels"], research_instagram_trends(), brief)
     OUTPUT.mkdir(exist_ok=True)
     video = OUTPUT / "reel.mp4"
     build(story, video, voiced=True)

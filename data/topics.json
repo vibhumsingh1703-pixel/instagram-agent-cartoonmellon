@@ -3,27 +3,122 @@
   {
    "genre": "horror",
    "idea": "साल की आखिरी रात: a village mystery on the last night of the year",
-   "until": "2026-12-31"
+   "until": "2026-12-31",
+   "hook": "आज रात कोई दरवाज़ा मत खोलना।"
   },
   {
    "genre": "town",
    "idea": "In this town, on our 15th birthday we have to choose a superpower",
-   "until": "2027-03-31"
+   "until": "2027-03-31",
+   "hook": "In this town, you pick a superpower at fifteen."
   },
   {
    "genre": "town",
    "idea": "In this town, the 31st of December never ends",
-   "until": "2026-12-31"
+   "until": "2026-12-31",
+   "hook": "In this town, December 31st never ends."
   },
   {
    "genre": "science",
    "idea": "Why we do not feel the Earth racing around the Sun all year",
-   "until": "2027-01-05"
+   "until": "2027-01-05",
+   "hook": "आप अभी अंतरिक्ष में दौड़ रहे हैं।"
   },
   {
    "genre": "trending",
    "idea": "'I haven't done much this year', told by a lazy cartoon character",
-   "until": "2026-12-31"
+   "until": "2026-12-31",
+   "hook": "इस साल मैंने क्या किया? कुछ खास नहीं।"
+  },
+  {
+   "genre": "horror",
+   "idea": "The family's old phone gets a voice note recorded tomorrow",
+   "hook": "यह आवाज़ कल रिकॉर्ड हुई थी।",
+   "until": "2027-03-31"
+  },
+  {
+   "genre": "horror",
+   "idea": "A village where one extra shadow appears in every family photo",
+   "hook": "हम चार थे, फोटो में पाँच।",
+   "until": "2027-03-31"
+  },
+  {
+   "genre": "horror",
+   "idea": "Three rules for the last bus home, and the third one is broken",
+   "hook": "आखिरी बस के तीन नियम याद रखना।",
+   "until": "2027-03-31"
+  },
+  {
+   "genre": "town",
+   "idea": "Everyone parties on New Year's Eve except one kid who keeps practising, and it pays off",
+   "hook": "In this town, everybody parties except me.",
+   "until": "2027-01-05"
+  },
+  {
+   "genre": "town",
+   "idea": "Every lie appears above your head, until one person shows nothing at all",
+   "hook": "In this town, your lies float above you.",
+   "until": "2027-03-31"
+  },
+  {
+   "genre": "town",
+   "idea": "Everyone gets one rewind button for their whole life",
+   "hook": "In this town, you can rewind only once.",
+   "until": "2027-03-31"
+  },
+  {
+   "genre": "mythology",
+   "idea": "Ganesha wins the race around the world by circling his parents",
+   "hook": "गणेश ने बिना दौड़े दौड़ कैसे जीती?",
+   "until": "2027-03-31"
+  },
+  {
+   "genre": "mythology",
+   "idea": "Young Hanuman leaps to the sun thinking it is a ripe fruit",
+   "hook": "एक बच्चे ने सूरज को फल समझा।",
+   "until": "2027-03-31"
+  },
+  {
+   "genre": "mythology",
+   "idea": "Krishna lifts Govardhan to shelter the village",
+   "hook": "सात दिन की बारिश, और एक उंगली।",
+   "until": "2027-03-31"
+  },
+  {
+   "genre": "science",
+   "idea": "The Moon moves a few centimetres away from Earth every year",
+   "hook": "चाँद हर साल हमसे दूर जा रहा है।",
+   "until": "2027-03-31"
+  },
+  {
+   "genre": "science",
+   "idea": "On Venus one day is longer than one year",
+   "hook": "यहाँ एक दिन, साल से लंबा है।",
+   "until": "2027-03-31"
+  },
+  {
+   "genre": "science",
+   "idea": "The sunlight we see left the Sun about eight minutes ago",
+   "hook": "आप सूरज को कभी 'अभी' नहीं देखते।",
+   "until": "2027-03-31"
+  },
+  {
+   "genre": "trending",
+   "idea": "A lazy cartoon character's alarm reacts to New Year resolutions",
+   "hook": "नया साल, नया मैं... बस पाँच मिनट।",
+   "until": "2027-01-10"
+  },
+  {
+   "genre": "trending",
+   "idea": "A family report card for the year, where grandma grades everyone",
+   "hook": "दादी ने पूरे साल का रिज़ल्ट निकाला।",
+   "until": "2027-01-05"
+  },
+  {
+   "genre": "trending",
+   "idea": "What if your phone battery and your own energy were swapped",
+   "hook": "अगर आपकी बैटरी सिर्फ़ दो प्रतिशत हो?",
+   "until": "2027-03-31"
   }
  ]
 }
