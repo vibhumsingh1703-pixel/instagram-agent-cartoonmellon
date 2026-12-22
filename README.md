@@ -16,6 +16,7 @@ The editorial direction is cinematic microfiction, mystery/fantasy twists and cl
 
 - **Story text:** Google's Gemini Developer API, using the gemini-3.5-flash-lite model on Google's Free Tier. A Google AI Studio API key is required, but no billing account or payment method should be added. Free-tier quotas and model availability are controlled by Google and can change.
 - **Illustrations:** Pollinations' documented Classic image endpoint at image.pollinations.ai. It requires no account, API key or payment. The documented limit is one image per 45 seconds per IP; service availability and rate limits are controlled by Pollinations.
+- **Trend research:** Perplexity Agent API, using the official Python SDK and live web search. This is a paid, pay-as-you-go API (model tokens plus tool calls); it is optional and the publisher continues without it when `PERPLEXITY_API_KEY` is not configured.
 - **Publishing:** Meta's official Instagram Graph API. Meta permissions, access-token validity and platform limits still apply.
 - **Scheduling/runtime:** GitHub Actions. Usage is subject to GitHub's plan and runner limits.
 
@@ -84,3 +85,11 @@ The publisher does not consume DMs, comments or real-time event notifications, s
 ## Local development
 
 Python 3.11+. Install requirements, copy .env.example to .env, fill the Gemini and Instagram credentials, then run python -m src.agent. Never commit .env.
+
+## Perplexity trend research
+
+The daily agent can optionally research current public trends relevant to short-form cartoon storytelling before writing an episode. It uses the official Perplexity Python SDK and Agent API with the `low` effort preset, which enables web-grounded research, and passes the concise research summary to Gemini as inspiration. Research is not treated as a guarantee of virality, and the agent does not claim access to private competitor analytics.
+
+Add a GitHub Actions secret named `PERPLEXITY_API_KEY` from the [Perplexity API Console](https://console.perplexity.ai/project/keys). Never paste the key into chat, source code or commits. If the secret is absent, trend research is skipped and the existing publishing flow continues. Perplexity API usage is pay-as-you-go, not a free unlimited service; Agent API requests incur model-token charges and web-search tool fees. Review current [Perplexity pricing](https://docs.perplexity.ai/docs/getting-started/pricing) before enabling it.
+
+Local invocation: `PERPLEXITY_API_KEY=... python -c 'from src.trend_research import research_instagram_trends; print(research_instagram_trends())'` (set the environment variable in your own terminal; do not share it).
