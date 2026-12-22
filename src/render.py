@@ -13,7 +13,7 @@ from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageFont
 W, H, FPS, RATE = 1080, 1920, 30, 44100
 INK = (25, 17, 14)
 GROUND = 1500
-BACKGROUNDS = ("village_night", "heaven", "snow_town", "riverbank", "room")
+BACKGROUNDS = ("village_night", "heaven", "snow_town", "riverbank", "room", "space")
 CHARACTERS = ("grandma", "man", "woman", "child", "shadow", "deity", "block_boy", "block_girl")
 SKIES = {
     "village_night": ((14, 17, 40), (104, 58, 74)),
@@ -21,6 +21,7 @@ SKIES = {
     "snow_town": ((66, 130, 220), (196, 228, 255)),
     "riverbank": ((24, 22, 56), (160, 82, 74)),
     "room": ((30, 36, 62), (48, 54, 84)),
+    "space": ((6, 8, 26), (34, 30, 86)),
 }
 
 
@@ -52,7 +53,7 @@ def background(name: str, seed: int) -> Image.Image:
     for y in range(H):
         t = min(1, y / GROUND)
         d.line((0, y, W, y), fill=tuple(int(a + (b - a) * t) for a, b in zip(top, bottom)))
-    if name in ("village_night", "riverbank", "heaven"):
+    if name in ("village_night", "riverbank", "heaven", "space"):
         for _ in range(60):
             x, y, r = rng.randrange(W), rng.randrange(800), rng.choice((2, 3, 5))
             d.ellipse((x - r, y - r, x + r, y + r), fill=(240, 220, 150))
@@ -81,6 +82,10 @@ def background(name: str, seed: int) -> Image.Image:
         for _ in range(25):
             x, y = rng.randrange(W), rng.randrange(1180, 1450)
             d.line((x, y, x + 90, y), fill=(120, 110, 150), width=5)
+    elif name == "space":
+        shape(d, (90, 560, 420, 890), (214, 120, 70))
+        d.arc((10, 660, 500, 790), 0, 180, fill=(240, 214, 150), width=16)
+        shape(d, (790, 880, 960, 1050), (80, 150, 220))
     else:
         for x in (90, 760):
             shape(d, (x, 560, x + 230, 850), (16, 20, 44), 10)

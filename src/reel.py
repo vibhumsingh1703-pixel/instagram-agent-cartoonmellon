@@ -21,6 +21,8 @@ GENRES = {
     "horror": "a family-friendly Indian village mystery with a chill ending; no gore, no death shown",
     "mythology": "a respectful retelling of a well-known Puranic or epic tale, faithful to the traditional story",
     "town": "an 'इस शहर में...' tale about a blocky-toy-style town with one strange rule (use block_boy and block_girl); never mention any game or brand",
+    "science": "a surprising science fact told as a mini story; use only well-established textbook science and no health advice",
+    "trending": "a light everyday what-if or relatable comedy inspired by a current harmless trend; no news, politics or real people",
 }
 
 
