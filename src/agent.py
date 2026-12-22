@@ -69,7 +69,9 @@ def generate_episode(state: dict, trend_research: str | None = None) -> dict:
     user = (
         "Continue this story state. If there is no active series or the current episode is 5, invent a fresh five-part "
         "original story. Otherwise continue the same series and preserve established facts. Keep it clear to a new reader. "
-        "State:\n" + json.dumps(state, ensure_ascii=False) + "\nReturn JSON only. episode should be 1-5."
+        "State:\n" + json.dumps(state, ensure_ascii=False) + "\n" +
+        ("Current public trend research (use as inspiration only; do not copy content):\n" + trend_research + "\n" if trend_research else "") +
+        "Return JSON only. episode should be 1-5."
     )
     response = requests.post(
         f"https://generativelanguage.googleapis.com/v1beta/models/{GEMINI_MODEL}:generateContent",
