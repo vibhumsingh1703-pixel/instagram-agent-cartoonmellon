@@ -16,6 +16,7 @@ The editorial direction is cinematic microfiction, mystery/fantasy twists and cl
 
 - **Story text:** Google's Gemini Developer API, using the gemini-3.5-flash-lite model on Google's Free Tier. A Google AI Studio API key is required, but no billing account or payment method should be added. Free-tier quotas and model availability are controlled by Google and can change.
 - **Illustrations:** Pollinations' documented Classic image endpoint at image.pollinations.ai. It requires no account, API key or payment. The documented limit is one image per 45 seconds per IP; service availability and rate limits are controlled by Pollinations.
+- **Trend research:** public Google Trends and Reddit RSS feeds, fetched directly with the existing `requests` dependency. No API key, subscription, or paid search service is used. RSS signals are inspiration, not Instagram analytics or proof of virality.
 - **Publishing:** Meta's official Instagram Graph API. Meta permissions, access-token validity and platform limits still apply.
 - **Scheduling/runtime:** GitHub Actions. Usage is subject to GitHub's plan and runner limits.
 
@@ -83,4 +84,5 @@ The publisher does not consume DMs, comments or real-time event notifications, s
 
 ## Local development
 
-Python 3.11+. Install requirements, copy .env.example to .env, fill the Gemini and Instagram credentials, then run python -m src.agent. Never commit .env.
+Python 3.11+. Install requirements, copy .env.example to .env, fill the Gemini and Instagram credentials, then run python -m src.agent. Trend research needs no key or extra dependency. Never commit .env.
+

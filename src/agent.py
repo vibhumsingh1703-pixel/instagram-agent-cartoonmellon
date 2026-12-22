@@ -7,6 +7,7 @@ from zoneinfo import ZoneInfo
 import requests
 from dotenv import load_dotenv
 from PIL import Image
+from src.trend_research import research_instagram_trends
 
 ROOT = Path(__file__).resolve().parents[1]
 load_dotenv(ROOT / ".env")
@@ -54,7 +55,7 @@ def resolve_instagram_user_id() -> str:
     return account_id
 
 
-def generate_episode(state: dict) -> dict:
+def generate_episode(state: dict, trend_research: str | None = None) -> dict:
     system = (
         "You are the head writer for CartoonMellon, an Instagram page for original AI-generated short stories. "
         "Write original family-friendly microfiction with a powerful opening, vivid concise storytelling, emotional stakes "
@@ -68,7 +69,9 @@ def generate_episode(state: dict) -> dict:
     user = (
         "Continue this story state. If there is no active series or the current episode is 5, invent a fresh five-part "
         "original story. Otherwise continue the same series and preserve established facts. Keep it clear to a new reader. "
-        "State:\n" + json.dumps(state, ensure_ascii=False) + "\nReturn JSON only. episode should be 1-5."
+        "State:\n" + json.dumps(state, ensure_ascii=False) + "\n" +
+        ("Current public trend research (use as inspiration only; do not copy content):\n" + trend_research + "\n" if trend_research else "") +
+        "Return JSON only. episode should be 1-5."
     )
     response = requests.post(
         f"https://generativelanguage.googleapis.com/v1beta/models/{GEMINI_MODEL}:generateContent",
@@ -185,7 +188,8 @@ def main() -> None:
         print(f"Already published a post for {today}; skipping duplicate.")
         return
     state = read_json(STORY_FILE, {"series_title": None, "episode": 0, "premise": None, "continuity": [], "updated_at": None})
-    episode = generate_episode(state)
+    trend_research = research_instagram_trends()
+    episode = generate_episode(state, trend_research)
     stamp = datetime.now(TZ).strftime("%Y%m%d")
     image_path = MEDIA_DIR / f"cartoonmellon-{stamp}-episode-{episode['episode']}.jpg"
     generate_image(episode["image_prompt"], image_path)
