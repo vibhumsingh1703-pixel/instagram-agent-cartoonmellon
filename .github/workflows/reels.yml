@@ -33,11 +33,17 @@ jobs:
           DRY_RUN: ${{ inputs.dry_run }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           INSTAGRAM_ACCESS_TOKEN: ${{ secrets.INSTAGRAM_ACCESS_TOKEN }}
-          ELEVENLABS_API_KEY: ${{ secrets.ELEVENLABS_API_KEY }}
-          ELEVENLABS_VOICE_ID: ${{ secrets.ELEVENLABS_VOICE_ID }}
           INSTAGRAM_USERNAME: "cartoonmellon"
           GITHUB_REF_NAME: ${{ github.ref_name }}
         run: python -m src.reel
+      - name: Save a preview of a test run
+        if: inputs.dry_run
+        run: |
+          git checkout --orphan preview
+          git rm -rfq --cached .
+          git add -f out/reel.mp4
+          git -c user.name=github-actions[bot] -c user.email=41898282+github-actions[bot]@users.noreply.github.com commit -qm "Latest test reel"
+          git push -f origin preview
       - name: Keep a copy of the video
         if: always()
         uses: actions/upload-artifact@v4

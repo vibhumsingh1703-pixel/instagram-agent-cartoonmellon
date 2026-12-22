@@ -1,6 +1,7 @@
 """Write, voice, animate and publish one Hindi story reel."""
 from __future__ import annotations
 
+import base64
 import json
 import os
 import random
@@ -17,6 +18,7 @@ from src.trend_research import research_instagram_trends
 
 LEDGER = agent.ROOT / "data/reels.json"
 OUTPUT = agent.ROOT / "out"
+TTS_MODEL, TTS_VOICE = "gemini-3.8-flash-lite-tts", "Charon"
 GENRES = {
     "horror": "a family-friendly Indian village mystery with a chill ending; no gore, no death shown",
     "mythology": "a respectful retelling of a well-known Puranic or epic tale, faithful to the traditional story",
@@ -96,15 +98,26 @@ def validate(story: dict) -> dict:
 
 
 def speak(text: str, destination: Path) -> float:
-    """Voice one line with the account owner's ElevenLabs voice and return its length."""
-    response = requests.post(
-        f"https://api.elevenlabs.io/v1/text-to-speech/{os.environ['ELEVENLABS_VOICE_ID']}",
-        headers={"xi-api-key": os.environ["ELEVENLABS_API_KEY"]},
-        json={"text": text, "model_id": "eleven_multilingual_v2"}, timeout=120,
-    )
+    """Voice one line with a prebuilt Gemini voice and return its length."""
+    for attempt in range(6):
+        response = requests.post(
+            "https://generativelanguage.googleapis.com/v1beta/interactions",
+            headers={"x-goog-api-key": agent.GEMINI_API_KEY},
+            json={"model": TTS_MODEL,
+                  "input": [{"type": "user_input", "content": [{"type": "text", "text": text}]}],
+                  "response_format": {"type": "audio"},
+                  "generation_config": {"speech_config": [{"voice": TTS_VOICE}]}},
+            timeout=180,
+        )
+        if response.status_code not in (429, 500, 502, 503) or attempt == 5:
+            break
+        time.sleep(30 * (attempt + 1))
     if not response.ok:
-        raise RuntimeError(f"ElevenLabs failed (HTTP {response.status_code}): {response.text[:300]}")
-    destination.write_bytes(response.content)
+        raise RuntimeError(f"Gemini voice failed (HTTP {response.status_code}): {response.text[:400]}")
+    audio = [c["data"] for step in response.json().get("steps", []) for c in step.get("content", []) if c.get("data")]
+    if not audio:
+        raise RuntimeError("Gemini voice returned no audio.")
+    destination.write_bytes(base64.b64decode(audio[-1]))
     probe = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0",
                             str(destination)], capture_output=True, text=True, check=True)
     return float(probe.stdout)
@@ -116,7 +129,7 @@ def build(story: dict, destination: Path, voiced: bool) -> None:
         durations, voices = [], []
         for i, scene in enumerate(story["scenes"]):
             if voiced:
-                voices.append(work / f"v{i}.mp3")
+                voices.append(work / f"v{i}.wav")
                 durations.append(speak(scene["line"], voices[-1]) + 0.35)
             else:
                 durations.append(max(2.2, len(scene["line"]) / 13))
@@ -165,10 +178,6 @@ def publish(user_id: str, caption: str, video: Path, dry_run: bool) -> str:
 
 def main() -> None:
     dry_run = os.getenv("DRY_RUN", "").lower() == "true"
-    voiced = bool(os.getenv("ELEVENLABS_API_KEY") and os.getenv("ELEVENLABS_VOICE_ID"))
-    if not voiced and not dry_run:
-        print("::warning::No reel posted: add the ELEVENLABS_API_KEY and ELEVENLABS_VOICE_ID secrets.")
-        return
     agent.require_secrets()
     user_id = agent.resolve_instagram_user_id()
     now = datetime.now(agent.TZ)
@@ -182,9 +191,9 @@ def main() -> None:
     story = write_story(genre, ledger["reels"], research_instagram_trends())
     OUTPUT.mkdir(exist_ok=True)
     video = OUTPUT / "reel.mp4"
-    build(story, video, voiced)
+    build(story, video, voiced=True)
     media_id = publish(user_id, story["caption"], video, dry_run)
-    print(json.dumps({"genre": genre, "title": story["title"], "dry_run": dry_run, "voiced": voiced}, ensure_ascii=False))
+    print(json.dumps({"genre": genre, "title": story["title"], "dry_run": dry_run}, ensure_ascii=False))
     if dry_run:
         return
     ledger["reels"].append({"slot": slot, "genre": genre, "title": story["title"], "media_id": media_id, "score": 0})
