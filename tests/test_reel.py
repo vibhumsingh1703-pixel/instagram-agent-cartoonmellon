@@ -32,3 +32,8 @@ def test_one_voice_model_for_the_whole_reel(tmp_path, monkeypatch):
     monkeypatch.setattr(reel, "speak", fake)
     reel.narrate(["a", "b"], tmp_path)
     assert calls[-2:] == [reel.TTS_MODELS[1]] * 2
+
+
+def test_genre_always_switches():
+    reels = [{"genre": g, "score": 1} for g in reel.GENRES] + [{"genre": "horror", "score": 99}]
+    assert all(reel.choose_genre(reels, random.Random(i)) != "horror" for i in range(30))

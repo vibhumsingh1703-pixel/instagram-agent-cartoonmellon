@@ -48,10 +48,11 @@ def choose_genre(reels: list[dict], rng: random.Random) -> str:
     untried = [g for g in GENRES if g not in used]
     if untried:
         return untried[0]
+    options = [g for g in GENRES if g != used[-1]]  # never the same type twice in a row
     if rng.random() < 0.3:
-        return rng.choice(list(GENRES))
+        return rng.choice(options)
     scores = {g: [r.get("score", 0) for r in reels[-20:] if r["genre"] == g] for g in GENRES}
-    return max(GENRES, key=lambda g: sum(scores[g]) / len(scores[g]) if scores[g] else 0)
+    return max(options, key=lambda g: sum(scores[g]) / len(scores[g]) if scores[g] else 0)
 
 
 def next_topic(reels: list[dict], today: str) -> dict | None:
