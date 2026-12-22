@@ -1,50 +1,75 @@
 from __future__ import annotations
 
 import logging
-import os
+import xml.etree.ElementTree as ET
 
-from perplexity import Perplexity
+import requests
 
 logger = logging.getLogger(__name__)
 
-_TREND_RESEARCH_PROMPT = """Research current public trends relevant to the Instagram account @cartoonmellon, which publishes original, family-friendly cinematic cartoon microfiction and short story episodes.
+# Public RSS feeds: no API key, account, subscription, or paid search service.
+_FEEDS = (
+    ("Google Trends India", "https://trends.google.com/trending/rss?geo=IN"),
+    ("Reddit animation", "https://www.reddit.com/r/animation/.rss"),
+    ("Reddit cartoons", "https://www.reddit.com/r/cartoons/.rss"),
+)
+_HEADERS = {
+    "User-Agent": "CartoonMellonTrendResearch/1.0 (public RSS reader)",
+    "Accept": "application/rss+xml, application/atom+xml, application/xml, text/xml",
+}
 
-Find recent, evidence-backed signals about short-form storytelling and cartoon/animation Reels: recurring themes, opening-hook structures, pacing, narrative formats, audience engagement patterns, and timely cultural topics that could inspire an original story. Prioritize recent sources and distinguish observed evidence from speculation. Do not claim access to private Instagram analytics or private competitor data. Do not recommend copying another creator's work, characters, scripts, or distinctive creative assets.
 
-Return a concise research brief with: (1) 3-5 current story/theme opportunities, (2) 3 hook or format patterns worth testing, (3) practical ideas for adapting them into original CartoonMellon stories, and (4) source URLs/citations with dates where available. If reliable recent evidence is sparse, say so rather than inventing trends."""
+def _text(element: ET.Element, *namespaces: str) -> str:
+    for name in namespaces:
+        found = element.find(name)
+        if found is not None and found.text:
+            return " ".join(found.text.split())
+    return ""
 
 
-def research_instagram_trends() -> str | None:
-    """Return a web-grounded trend brief, or None when the optional service is unavailable."""
-    if not os.getenv("PERPLEXITY_API_KEY", "").strip():
-        logger.info("PERPLEXITY_API_KEY is not configured; skipping optional trend research.")
+def research_instagram_trends(session: requests.Session | None = None) -> str | None:
+    """Collect recent public trend signals from free RSS feeds without API credentials."""
+    http = session or requests.Session()
+    entries: list[str] = []
+    for source, url in _FEEDS:
+        try:
+            response = http.get(url, headers=_HEADERS, timeout=15)
+            response.raise_for_status()
+            root = ET.fromstring(response.content)
+        except (requests.RequestException, ET.ParseError) as exc:
+            logger.warning("Public trend feed %s unavailable (%s).", source, type(exc).__name__)
+            continue
+
+        items = root.findall(".//item")
+        if not items:  # Atom feeds use a namespace.
+            items = root.findall(".//{http://www.w3.org/2005/Atom}entry")
+        for item in items[:8]:
+            title = _text(item, "title", "{http://www.w3.org/2005/Atom}title")
+            if not title:
+                continue
+            link = _text(item, "link")
+            if not link:
+                link_element = item.find("{http://www.w3.org/2005/Atom}link")
+                if link_element is not None:
+                    link = link_element.attrib.get("href", "")
+            published = _text(item, "pubDate", "published", "{http://www.w3.org/2005/Atom}published")
+            summary = _text(item, "description", "summary", "{http://www.w3.org/2005/Atom}summary")
+            # Keep only short public metadata; the story writer must independently create original content.
+            line = f"- [{source}] {title}"
+            if published:
+                line += f" ({published})"
+            if summary:
+                line += f" — {summary[:280]}"
+            if link:
+                line += f" — {link}"
+            entries.append(line)
+
+    if not entries:
+        logger.info("No public trend feed entries available; continuing without trend context.")
         return None
 
-    try:
-        client = Perplexity(timeout=60.0)
-        response = client.responses.create(
-            effort="low",
-            input=_TREND_RESEARCH_PROMPT,
-            instructions=(
-                "You are a careful social-content trend researcher. Browse the live web before answering. "
-                "Use recent, public, attributable sources; include URLs and dates when available. "
-                "Never fabricate metrics, sources, dates, or claims about Instagram's private data."
-            ),
-            max_output_tokens=1100,
-        )
-    except Exception as exc:
-        # Keep the existing daily publisher operational if optional research is rate-limited or unavailable.
-        status = getattr(exc, "status_code", None)
-        logger.warning(
-            "Perplexity trend research unavailable (%s%s); continuing without trend context.",
-            type(exc).__name__,
-            f", HTTP {status}" if status else "",
-        )
-        return None
-
-    brief = (getattr(response, "output_text", None) or "").strip()
-    if not brief:
-        logger.warning("Perplexity returned no text; continuing without trend context.")
-        return None
-    logger.info("Perplexity trend research completed (response id: %s).", getattr(response, "id", "unknown"))
-    return brief
+    return (
+        "Recent public trend signals collected from free RSS feeds. These are discovery hints, "
+        "not verified Instagram engagement metrics or proof of virality. Use only as inspiration "
+        "for original ideas; do not copy creators' content.\n\n" + "\n".join(entries[:18])
+    )
