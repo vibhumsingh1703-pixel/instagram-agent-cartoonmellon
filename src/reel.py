@@ -18,7 +18,9 @@ from src.trend_research import research_instagram_trends
 
 LEDGER = agent.ROOT / "data/reels.json"
 OUTPUT = agent.ROOT / "out"
-TTS_MODEL, TTS_VOICE = "gemini-3.8-flash-lite-tts", "Charon"
+TTS_MODELS, TTS_VOICE = ("gemini-3.8-flash-tts", "gemini-3.8-flash-lite-tts"), "Algenib"
+TTS_STYLE = ("A very deep-voiced male Hindi storyteller: energetic, dramatic and full of emotion, with suspense, "
+             "wonder and punchy emphasis that follow the meaning of the line. Brisk pace.")
 GENRES = {
     "horror": "a family-friendly Indian village mystery with a chill ending; no gore, no death shown",
     "mythology": "a respectful retelling of a well-known Puranic or epic tale, faithful to the traditional story",
@@ -100,18 +102,21 @@ def validate(story: dict) -> dict:
 def speak(text: str, destination: Path) -> float:
     """Voice one line with a prebuilt Gemini voice and return its length."""
     for attempt in range(6):
+        model = TTS_MODELS[0] if attempt < 2 else TTS_MODELS[1]  # fall back if the richer model is unavailable
         response = requests.post(
             "https://generativelanguage.googleapis.com/v1beta/interactions",
             headers={"x-goog-api-key": agent.GEMINI_API_KEY},
-            json={"model": TTS_MODEL,
-                  "input": [{"type": "user_input", "content": [{"type": "text", "text": text}]}],
+            json={"model": model,
+                  "input": [{"type": "user_input", "content": [{"type": "text", "text": text,
+                                                           "annotations": [{"type": "speech_metadata", "style": TTS_STYLE}]}]}],
                   "response_format": {"type": "audio"},
                   "generation_config": {"speech_config": [{"voice": TTS_VOICE}]}},
             timeout=180,
         )
-        if response.status_code not in (429, 500, 502, 503) or attempt == 5:
+        if response.ok or attempt == 5:
             break
-        time.sleep(30 * (attempt + 1))
+        time.sleep(20 * (attempt + 1))
+    print(f"Voice model: {model}")
     if not response.ok:
         raise RuntimeError(f"Gemini voice failed (HTTP {response.status_code}): {response.text[:400]}")
     audio = [c["data"] for step in response.json().get("steps", []) for c in step.get("content", []) if c.get("data")]
