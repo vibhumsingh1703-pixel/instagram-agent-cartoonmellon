@@ -22,18 +22,20 @@ def test_planned_topics_match_the_genre_and_are_used_once():
     assert reel.next_topic([], "2028-01-01", "horror") is None
 
 
-def test_one_voice_model_for_the_whole_reel(tmp_path, monkeypatch):
+def test_whole_story_uses_one_voice_request(tmp_path, monkeypatch):
     calls = []
 
-    def fake(line, path, model):
+    def fake(text, path, model):
         calls.append(model)
-        if model == reel.TTS_MODELS[0] and line == "b":
+        if model == reel.TTS_MODELS[0]:
             raise RuntimeError("limit")
-        return 1.0
+        return 10.0
 
     monkeypatch.setattr(reel, "speak", fake)
-    reel.narrate(["a", "b"], tmp_path)
-    assert calls[-2:] == [reel.TTS_MODELS[1]] * 2
+    monkeypatch.setattr(reel, "find_pauses", lambda path: [4.8])
+    voices, durations = reel.narrate(["aaaa", "bbbb"], tmp_path)
+    assert calls == list(reel.TTS_MODELS[:2])
+    assert len(voices) == 1 and durations[0] == 4.8
 
 
 def test_daily_schedule_triggers_have_distinct_slots():

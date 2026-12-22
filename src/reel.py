@@ -4,6 +4,7 @@ from __future__ import annotations
 import base64
 import json
 import os
+import re
 import subprocess
 import tempfile
 import time
@@ -19,9 +20,9 @@ LEDGER = agent.ROOT / "data/reels.json"
 TOPICS = agent.ROOT / "data/topics.json"
 OUTPUT = agent.ROOT / "out"
 SEQUENCE = ("horror", "town", "mythology", "science", "trending")
-TTS_MODELS, TTS_VOICE = ("gemini-3.8-flash-tts", "gemini-3.8-flash-lite-tts"), "Achird"
+TTS_MODELS, TTS_VOICE = ("gemini-3.8-flash-tts", "gemini-3.8-flash-lite-tts", "gemini-2.5-flash-preview-tts"), "Achird"
 TTS_STYLE = ("A deep-voiced male storyteller: energetic, dramatic and full of emotion, with suspense, "
-             "wonder and punchy emphasis that follow the meaning of the line. Brisk pace.")
+             "wonder and punchy emphasis that follow the meaning of the line. Brisk pace, with a clear pause between lines.")
 GENRES = {
     "horror": "a family-friendly Indian village mystery with a chill ending; no gore, no death shown",
     "mythology": "a respectful retelling of a well-known Puranic or epic tale, faithful to the traditional story",
@@ -171,7 +172,7 @@ def speak(text: str, destination: Path, model: str) -> float:
                   "generation_config": {"speech_config": [{"voice": TTS_VOICE}]}},
             timeout=180,
         )
-        if response.ok or attempt == 5:
+        if response.ok or attempt == 5 or "per day" in response.text:
             break
         time.sleep(20 * (attempt + 1))
     print(f"Voice model: {model}")
@@ -186,16 +187,39 @@ def speak(text: str, destination: Path, model: str) -> float:
     return float(probe.stdout)
 
 
+def scene_durations(lines: list[str], total: float, pauses: list[float]) -> list[float]:
+    """Cut one narration into scenes at the pause nearest to where each line should end."""
+    size = sum(len(line) for line in lines)
+    cuts, done = [0.0], 0
+    for line in lines[:-1]:
+        done += len(line)
+        expected = total * done / size
+        near = [p for p in pauses if abs(p - expected) < 1.5 and p > cuts[-1] + 0.8]
+        cut = min(near, key=lambda p: abs(p - expected)) if near else max(expected, cuts[-1] + 0.8)
+        cuts.append(cut)
+    cuts.append(max(total + 0.6, cuts[-1] + 0.8))
+    return [b - a for a, b in zip(cuts, cuts[1:])]
+
+
+def find_pauses(audio: Path) -> list[float]:
+    log = subprocess.run(["ffmpeg", "-i", str(audio), "-af", "silencedetect=noise=-35dB:d=0.25", "-f", "null", "-"],
+                         capture_output=True, text=True, check=True).stderr
+    starts = [float(v) for v in re.findall(r"silence_start: ([0-9.]+)", log)]
+    ends = [float(v) for v in re.findall(r"silence_end: ([0-9.]+)", log)]
+    return [(a + b) / 2 for a, b in zip(starts, ends)]
+
+
 def narrate(lines: list[str], work: Path) -> tuple[list[Path], list[float]]:
-    """Voice every line with one model, so the narrator sounds the same throughout."""
+    """Voice the whole story in one request: the free tier allows only 10 a day per model."""
+    voice = work / "voice.wav"
     for model in TTS_MODELS:
-        voices = [work / f"v{i}.wav" for i in range(len(lines))]
         try:
-            return voices, [speak(line, path, model) + 0.35 for line, path in zip(lines, voices)]
+            total = speak("\n\n".join(lines), voice, model)
+            return [voice], scene_durations(lines, total, find_pauses(voice))
         except RuntimeError as exc:
             if model == TTS_MODELS[-1]:
                 raise
-            print(f"{model} unavailable, redoing the whole reel with the backup voice model: {exc}")
+            print(f"{model} unavailable, trying the next voice model: {exc}")
 
 
 def build(story: dict, destination: Path, voiced: bool) -> None:
