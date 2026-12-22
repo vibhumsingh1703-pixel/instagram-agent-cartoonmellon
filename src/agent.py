@@ -203,6 +203,7 @@ def main() -> None:
     })
     ledger.setdefault("published_dates", []).append(today)
     ledger["published_dates"] = ledger["published_dates"][-45:]
+    write_json(LEDGER_FILE, ledger)
     commit_state()
     print(json.dumps({"account": "cartoonmellon", "series": episode["series_title"],
                       "episode": episode["episode"], "instagram_result": result}, ensure_ascii=False, indent=2))

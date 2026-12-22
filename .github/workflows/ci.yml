@@ -18,4 +18,4 @@ jobs:
           python-version: "3.11"
       - run: pip install -r requirements.txt pytest
       - run: python -m compileall -q src
-      - run: pytest -q
+      - run: python -m pytest -q
