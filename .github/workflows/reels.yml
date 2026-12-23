@@ -59,7 +59,7 @@ jobs:
           SCHEDULE_CRON: ${{ github.event.schedule }}
         run: python -m src.reel
       - name: Save a preview of a test run
-        if: inputs.dry_run
+        if: always() && inputs.dry_run && hashFiles('out/reel.mp4') != ''
         run: |
           git checkout --orphan preview
           git rm -rfq --cached .

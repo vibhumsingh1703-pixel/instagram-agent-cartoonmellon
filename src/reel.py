@@ -317,16 +317,21 @@ def build(story: dict, destination: Path, voiced: bool) -> None:
 
 def publish(user_id: str, caption: str, video: Path, dry_run: bool) -> str:
     """Upload straight to Meta (resumable upload), so no public hosting is needed."""
-    container = agent.meta_request("POST", f"{user_id}/media", data={
-        "media_type": "REELS", "upload_type": "resumable", "caption": caption, "thumb_offset": "500"})["id"]
-    upload = requests.post(
-        f"https://rupload.facebook.com/ig-api-upload/{agent.GRAPH_VERSION}/{container}",
-        headers={"Authorization": f"OAuth {agent.INSTAGRAM_ACCESS_TOKEN}", "offset": "0",
-                 "file_size": str(video.stat().st_size)},
-        data=video.read_bytes(), timeout=300,
-    )
-    if not upload.ok:
-        raise RuntimeError(f"Reel upload failed (HTTP {upload.status_code}): {upload.text[:300]}")
+    for attempt in range(3):  # Meta sometimes fails a good upload; a fresh container usually works
+        container = agent.meta_request("POST", f"{user_id}/media", data={
+            "media_type": "REELS", "upload_type": "resumable", "caption": caption, "thumb_offset": "500"})["id"]
+        upload = requests.post(
+            f"https://rupload.facebook.com/ig-api-upload/{agent.GRAPH_VERSION}/{container}",
+            headers={"Authorization": f"OAuth {agent.INSTAGRAM_ACCESS_TOKEN}", "offset": "0",
+                     "file_size": str(video.stat().st_size)},
+            data=video.read_bytes(), timeout=300,
+        )
+        if upload.ok:
+            break
+        if attempt == 2:
+            raise RuntimeError(f"Reel upload failed (HTTP {upload.status_code}): {upload.text[:300]}")
+        print(f"Upload failed (HTTP {upload.status_code}); trying again.")
+        time.sleep(30)
     for _ in range(40):
         status = agent.meta_request("GET", container, params={"fields": "status_code"}).get("status_code")
         if status == "FINISHED":
