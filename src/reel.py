@@ -13,7 +13,7 @@ from pathlib import Path
 
 import requests
 
-from src import agent, art, render
+from src import agent, art, noir, render
 from src.trend_research import research_instagram_trends
 
 LEDGER = agent.ROOT / "data/reels.json"
@@ -128,6 +128,11 @@ def write_story(genre: str, reels: list[dict], trends: str | None, idea: str | N
         "model does not know names: in every visual describe each character's body in full, and give deities their "
         "traditional iconography every time (Ganesha: a child's body with an elephant head, long trunk, big ears and one "
         "broken tusk; Hanuman: a monkey face and tail; Shiva: third eye, crescent moon, snake, trident). "
+        "For every scene also return: caption (the same line written in Roman letters, Hinglish); shot, one of "
+        f"{', '.join(noir.SHOTS)} (a close view that shows what the line says; use at least four different shots and "
+        f"never the same one twice in a row); who (for face shots: {', '.join(noir.PEOPLE)}); time ({' or '.join(noir.TIMES)}); "
+        f"plate ({', '.join(noir.PLATES)}; only when food matters); figure (true if a shadow stands outside a window). "
+        "Write a story these shots can show: homes, food, windows, doors, lamps, hands, phones, clocks, moon or Earth. "
         "Follow Instagram monetization and recommendation rules: no engagement bait (never ask to comment a word, like, "
         "share, tag or follow), no clickbait, gore, self-harm, hate, sexual content, real people, medical or financial "
         "claims. Make the plot, setting and twist clearly different from earlier ones. Total spoken text under 480 characters. Do not repeat these titles: "
@@ -165,6 +170,11 @@ def validate(story: dict) -> dict:
             raise ValueError("A scene has no line.")
         if scene.get("background") not in render.BACKGROUNDS:
             scene["background"] = "village_night"
+        if scene.get("shot") not in noir.SHOTS:
+            scene["shot"] = "house"
+        for key, allowed in (("who", noir.PEOPLE), ("time", noir.TIMES), ("plate", noir.PLATES)):
+            if scene.get(key) not in allowed:
+                scene.pop(key, None)
         scene["characters"] = [c for c in scene.get("characters", []) if c in render.CHARACTERS][:2] or ["man"]
     if sum(len(s["line"]) for s in scenes) > 700:
         raise ValueError("Story is too long.")
@@ -260,8 +270,11 @@ def build(story: dict, destination: Path, voiced: bool) -> None:
             voices, durations = narrate([s["line"] for s in story["scenes"]], work)
         else:
             voices, durations = [], [max(2.2, len(s["line"]) / 13) for s in story["scenes"]]
-        art.illustrate(story, genre_of(story), work)
-        render.render_video(story["scenes"], story["title"], durations, work / "video.mp4")
+        if genre_of(story) == "town":
+            art.illustrate(story, "town", work)
+            render.render_video(story["scenes"], story["title"], durations, work / "video.mp4")
+        else:  # every other story uses the flat 2D night style
+            noir.render_video(story["scenes"], story["title"], durations, work / "video.mp4", story.get("number", 1))
         render.sound_bed(durations, work / "bed.wav")
         command = ["ffmpeg", "-y", "-loglevel", "error", "-i", str(work / "video.mp4"), "-i", str(work / "bed.wav")]
         filters, labels, start = [], "[1:a]", 0.0
@@ -320,7 +333,7 @@ def main() -> None:
     idea = topic["idea"] if topic else None
     brief = f"{idea}. Use this exact first line: {topic['hook']}" if topic and topic.get("hook") else idea
     story = write_story(genre, ledger["reels"], research_instagram_trends(), brief)
-    story["genre"] = genre
+    story["genre"], story["number"] = genre, len(ledger["reels"]) + 1
     OUTPUT.mkdir(exist_ok=True)
     video = OUTPUT / "reel.mp4"
     build(story, video, voiced=True)
