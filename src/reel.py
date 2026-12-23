@@ -315,7 +315,7 @@ def main() -> None:
         print(f"Already posted for {slot}; skipping.")
         return
     refresh_scores(ledger)
-    genre = choose_genre(ledger["reels"])
+    genre = (os.getenv("GENRE") if dry_run else "") or choose_genre(ledger["reels"])
     topic = next_topic(ledger["reels"], now.date().isoformat(), genre)
     idea = topic["idea"] if topic else None
     brief = f"{idea}. Use this exact first line: {topic['hook']}" if topic and topic.get("hook") else idea

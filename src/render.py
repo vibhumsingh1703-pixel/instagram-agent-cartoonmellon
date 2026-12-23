@@ -297,18 +297,23 @@ def spotlight(cx: int, cy: int) -> Image.Image:
     return mask.filter(ImageFilter.GaussianBlur(45)).resize((W, H)).convert("RGB")
 
 
-def caption(img: Image.Image, words: str, accent=(255, 214, 40)):
+def caption(img: Image.Image, words: str, accent=(255, 214, 40), style: str = ""):
     d = ImageDraw.Draw(img)
-    f = font(88, words)
+    size, y, base, edge = 88, 1400, (255, 255, 255), 10
+    if style == "town":
+        words, size, y = words.upper(), 96, 1150
+    elif style:
+        size, y, base, edge = 76, 1360, (246, 238, 220), 6
+    f = font(size, words)
     parts = words.split()
     total = d.textlength(words, font=f)
     if total > W - 160:
-        f = font(int(88 * (W - 160) / total), words)
+        f = font(int(size * (W - 160) / total), words)
         total = d.textlength(words, font=f)
     x = (W - total) / 2
     key = max(range(len(parts)), key=lambda i: len(parts[i]))
     for i, word in enumerate(parts):
-        d.text((x, 1400), word, font=f, fill=accent if i == key else (255, 255, 255), stroke_width=10, stroke_fill=(0, 0, 0))
+        d.text((x, y), word, font=f, fill=accent if i == key else base, stroke_width=edge, stroke_fill=(0, 0, 0))
         x += d.textlength(word + " ", font=f)
 
 
@@ -373,7 +378,8 @@ def render_video(scenes: list[dict], title: str, durations: list[float], destina
             img = img.resize((W, H), Image.BILINEAR, box=(left, top, left + cw, top + ch))
             if index == 0 and t < 1.5:
                 title_card(img, title)
-            caption(img, chunks[min(len(chunks) - 1, int(n / frames * len(chunks)))], accent)
+            caption(img, chunks[min(len(chunks) - 1, int(n / frames * len(chunks)))], accent,
+                    scene.get("style", "") if picture else "")
             proc.stdin.write(img.tobytes())
     proc.stdin.close()
     if proc.wait():

@@ -13,11 +13,17 @@ from src import render
 
 MODEL = "@cf/black-forest-labs/flux-1-schnell"
 STYLES = {
-    "horror": "moody 2D animated film still, bold clean outlines, deep blue night, warm lantern glow, Indian village",
-    "mythology": "ornate Indian storybook illustration, flat shapes, fine outlines, gold and indigo, divine light rays",
-    "town": "soft-lit 3D render of original blocky toy figures in a snowy low-poly town, vibrant colours, depth of field",
-    "science": "cinematic 3D educational illustration, glowing detail, rich colour, dramatic lighting",
-    "trending": "expressive 3D cartoon film still, soft lighting, vibrant colours",
+    "horror": ("cinematic stylised 3D animated film still, expressive oversized eyes, detailed skin and woven fabric, "
+            "Indian village, warm oil-lamp key light against deep blue moonlight, dramatic shadows, shallow depth of field"),
+    "mythology": ("cinematic stylised 3D animated film still, expressive oversized eyes, detailed skin and woven fabric, "
+            "Indian village, warm oil-lamp key light against deep blue moonlight, dramatic shadows, shallow depth of field"),
+    "town": ("soft-lit 3D render of original matte toy people with cube heads, simple black dot eyes, small drawn mouth, "
+             "block arms and legs, knitted pom-pom hats and scarves, snowy low-poly town with pine trees, pastel sky, "
+             "bright clean colours, close cinematic camera"),
+    "science": ("minimal flat 2D night-time storybook art, very dark background, one warm-lit subject, simple shapes, "
+                "soft grain and vignette, lots of empty space"),
+    "trending": ("cinematic stylised 3D animated film still, expressive oversized eyes, detailed skin and woven fabric, "
+            "Indian village, warm oil-lamp key light against deep blue moonlight, dramatic shadows, shallow depth of field"),
 }
 
 
@@ -55,5 +61,5 @@ def illustrate(story: dict, genre: str, work: Path) -> None:
         print(f"::warning::AI art failed, using drawn art: {type(exc).__name__}: {str(exc)[:200]}")
         return
     for scene, path in zip(story["scenes"], paths):
-        scene["image"] = str(path)
+        scene["image"], scene["style"] = str(path), genre
     print(f"AI art: {len(paths)} pictures")
