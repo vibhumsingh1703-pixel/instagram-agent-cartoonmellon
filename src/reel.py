@@ -13,7 +13,7 @@ from pathlib import Path
 
 import requests
 
-from src import agent, noir, render, toy3d
+from src import agent, noir, render, stage2d, toy3d
 from src.trend_research import research_instagram_trends
 
 LEDGER = agent.ROOT / "data/reels.json"
@@ -135,11 +135,22 @@ def scene_fields(genre: str) -> str:
                 + ", ".join(toy3d.CAST) + "; hero is the narrator and comes first; include friend, adult or elder "
                 "whenever the story involves someone else, so most scenes show two people); mood ("
                 + ", ".join(toy3d.MOODS) + "); action (" + ", ".join(toy3d.ACTIONS) + "). ")
-    return ("For every scene also return: caption (the same line written in Roman letters, Hinglish); shot, one of "
-            f"{', '.join(noir.SHOTS)} (a close view that shows what the line says; use at least four different shots and "
-            f"never the same one twice in a row); who (for face shots: {', '.join(noir.PEOPLE)}); time ({' or '.join(noir.TIMES)}); "
-            f"plate ({', '.join(noir.PLATES)}; only when food matters); figure (true if a shadow stands outside a window). "
-            "Write a story these shots can show: homes, food, windows, doors, lamps, hands, phones, clocks, moon or Earth. ")
+    return (
+        "THE PICTURES MUST SHOW THE SCRIPT. Each scene is drawn from your description, so for every line pick the "
+        "place where it happens, who is there, what they are doing and feeling, and draw every important thing the "
+        "line mentions. Never fill a scene with something the line does not talk about, and make neighbouring scenes "
+        "look different. Also return cast: a list of the story's people, each {name, age (" + ", ".join(stage2d.AGES)
+        + "), gender (" + ", ".join(stage2d.GENDERS) + "), top and bottom (clothes colour as #rrggbb), hair (#rrggbb)}. "
+        "For every scene also return: caption (the same line written in Roman letters, Hinglish); setting (one of "
+        + ", ".join(stage2d.SETTINGS) + "); time (" + ", ".join(stage2d.TIMES) + "); camera (" + ", ".join(stage2d.CAMERAS)
+        + "; vary it); people (0-2 of {name from cast, pose (" + ", ".join(stage2d.POSES) + "), mood ("
+        + ", ".join(stage2d.MOODS) + "), place (left, center, right)}; the person acting comes first); props (1-4 of "
+        "{item, place (" + ", ".join(stage2d.PLACES) + "), size (small, medium, large), motion ("
+        + ", ".join(stage2d.MOTIONS) + "), color (optional #rrggbb)}). item is one of " + ", ".join(stage2d.ITEMS)
+        + ". If something important is not in that list, give it a new item name plus shapes: 4-20 objects "
+        "{kind (ellipse, rect, polygon or line), v, color (#rrggbb)} drawn back to front in a box from -100 to 100 "
+        "with y pointing down; ellipse v = [cx, cy, radius_x, radius_y], rect v = [x0, y0, x1, y1], polygon and line "
+        "v = [x1, y1, x2, y2, ...]. Make such drawings clear and recognisable. ")
 
 
 def write_story(genre: str, reels: list[dict], trends: str | None, idea: str | None = None) -> dict:
@@ -147,15 +158,9 @@ def write_story(genre: str, reels: list[dict], trends: str | None, idea: str | N
     language = "simple English only, with no Hindi" if genre == "town" else "Hindi (Devanagari)"
     prompt = (
         f"Write one standalone Instagram reel story in {language}: {GENRES[genre]}. Original wording, no "
-        "copyrighted characters. Give every person in the story a fitting proper name. Return JSON: title (max 6 words), caption ({language} hook, one genuine question about the story, "
+        f"copyrighted characters. Give every person in the story a fitting proper name. Return JSON: title (max 6 words), caption ({language} hook, one genuine question about the story, "
         "the line 'Story, art and voiceover are AI-assisted', 3-5 relevant hashtags), scenes (6-7 items, each with line: one spoken sentence "
-        f"of 6-14 words; background: one of {', '.join(render.BACKGROUNDS)}; characters: 1-2 of "
-        f"{', '.join(c for c in render.CHARACTERS if not c.startswith('block'))}, speaker first). The first line is a strong hook and the last is the twist. "
-        "Also return look (in English: the recurring characters' age, face, hair and clothes, under 60 words) and give "
-        "every scene a visual (in English: what is seen, the action, emotion and camera angle, under 60 words). The image "
-        "model does not know names: in every visual describe each character's body in full, and give deities their "
-        "traditional iconography every time (Ganesha: a child's body with an elephant head, long trunk, big ears and one "
-        "broken tusk; Hanuman: a monkey face and tail; Shiva: third eye, crescent moon, snake, trident). "
+        f"of 6-14 words). The first line is a strong hook and the last is the twist. "
         + scene_fields(genre) +
         "Follow Instagram monetization and recommendation rules: no engagement bait (never ask to comment a word, like, "
         "share, tag or follow), no clickbait, gore, self-harm, hate, sexual content, real people, medical or financial "
@@ -211,6 +216,16 @@ def validate(story: dict) -> dict:
         if "stage" not in scene and scene.get("shot") not in noir.SHOTS:
             scene["shot"] = "house"
         scene["characters"] = [c for c in scene.get("characters", []) if c in render.CHARACTERS][:2] or ["man"]
+    cast = {str(p.get("name")): p for p in story.get("cast") or [] if isinstance(p, dict)}
+    for scene in scenes:
+        if "setting" not in scene:
+            continue
+        people = [p for p in scene.get("people") or [] if isinstance(p, dict)]
+        scene["people"] = [{**cast.get(str(p.get("name")), {}), **p} for p in people]
+        for person in scene["people"]:  # an unknown age or gender must not stop the drawing
+            if person.get("age") not in stage2d.AGES:
+                person["age"] = "adult"
+        scene["props"] = [p for p in scene.get("props") or [] if isinstance(p, dict)]
     if sum(len(s["line"]) for s in scenes) > 700:
         raise ValueError("Story is too long.")
     return story
@@ -383,6 +398,8 @@ def main() -> None:
     brief = f"{idea}. Use this exact first line: {topic['hook']}" if topic and topic.get("hook") else idea
     story = write_story(genre, ledger["reels"], research_instagram_trends(), brief)
     story["genre"], story["number"] = genre, len(ledger["reels"]) + 1
+    for scene in story["scenes"]:  # the run log shows what each line was drawn as
+        print(json.dumps({k: v for k, v in scene.items() if k not in ("characters", "background")}, ensure_ascii=False))
     OUTPUT.mkdir(exist_ok=True)
     video = OUTPUT / "reel.mp4"
     build(story, video, voiced=True)

@@ -250,8 +250,11 @@ def face_parts(who):
             Layer(lids, lambda t, p: {"show": blinking(t), "dy": math.sin(t * 2.1) * 9})]
 
 
-def scene_layers(scene: dict) -> tuple[Image.Image, list[Layer]]:
+def scene_layers(scene: dict, seed: int = 0) -> tuple[Image.Image, list[Layer]]:
     """A still background plus the parts that move on top of it."""
+    if scene.get("setting"):  # built from the script
+        from src import stage2d
+        return stage2d.layers(scene, seed)
     shot, night, who = scene["shot"], scene.get("time", "night") == "night", scene.get("who", "grandma")
     parts: list[Layer] = []
     if shot == "house":
@@ -501,12 +504,13 @@ def render_video(scenes: list[dict], title: str, durations: list[float], destina
                              "-s", f"{W}x{H}", "-r", str(FPS), "-i", "-", "-c:v", "libx264", "-preset", "veryfast",
                              "-crf", "20", "-pix_fmt", "yuv420p", str(destination)], stdin=subprocess.PIPE)
     for index, (scene, seconds) in enumerate(zip(scenes, durations)):
-        base, parts = scene_layers(scene)
-        mirrored = (number + index) % 2 and scene["shot"] in ("house", "window", "hands", "door", "tawa", "eyes", "moon")
+        base, parts = scene_layers(scene, number)
+        composed = bool(scene.get("setting"))
+        mirrored = not composed and (number + index) % 2 and scene["shot"] in ("house", "window", "hands", "door", "tawa", "eyes", "moon")
         shade = ImageChops.multiply(vignette, grain)
         words = (scene.get("caption") or scene["line"]).split()
         chunks = [" ".join(words[i:i + 3]) for i in range(0, len(words), 3)]
-        accent = (240, 92, 76) if scene["shot"] in ("eyes", "door", "window") else (238, 176, 74)
+        accent = (240, 92, 76) if scene.get("shot") in ("eyes", "door", "window") else (238, 176, 74)
         rng = random.Random(number * 31 + index)
         motes = [(rng.uniform(0, W), rng.uniform(200, 1500), rng.uniform(1.5, 3.5)) for _ in range(count)]
         frames = max(1, round(seconds * FPS))
@@ -519,9 +523,24 @@ def render_video(scenes: list[dict], title: str, durations: list[float], destina
                 art = art.transpose(Image.FLIP_LEFT_RIGHT)
             cw, ch = art.width / zoom, art.height / zoom
             left, top = (art.width - cw) / 2, (art.height - ch) * 0.46
+            if composed:  # the camera move the story asked for
+                from src import stage2d
+                camera = scene.get("camera", "medium")
+                fx, fy = (v * PAD for v in stage2d.focus(scene))
+                start, end = {"wide": (1.0, 1.04), "medium": (1.08, 1.16), "close": (1.45, 1.58),
+                              "push": (1.02, 1.5), "pan_left": (1.22, 1.22), "pan_right": (1.22, 1.22)}[
+                    camera if camera in stage2d.CAMERAS else "medium"]
+                zoom = start + (end - start) * progress
+                cw, ch = art.width / zoom, art.height / zoom
+                pull = min(1.0, max(0.0, (zoom - 1.0) * 2.2))
+                cx, cy = art.width / 2 + (fx - art.width / 2) * pull, art.height * 0.47 + (fy - art.height * 0.47) * pull
+                if camera.startswith("pan"):
+                    cx = art.width / 2 + (0.5 - progress) * (1 if camera == "pan_left" else -1) * (art.width - cw)
+                left = max(0.0, min(art.width - cw, cx - cw / 2))
+                top = max(0.0, min(art.height - ch, cy - ch / 2))
             img = art.resize((W, H), Image.BILINEAR, box=(left, top, left + cw, top + ch))
             img = ImageChops.multiply(img, shade).point(grade)
-            if scene["shot"] in ("face", "lamp", "tawa", "house"):  # flame flicker
+            if scene.get("shot") in ("face", "lamp", "tawa", "house"):  # flame flicker
                 flicker = 0.955 + 0.03 * math.sin(t * 11) + 0.015 * math.sin(t * 27)
                 img = img.point(lambda v, f=flicker: int(v * f))
             d = ImageDraw.Draw(img)
