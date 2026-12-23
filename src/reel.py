@@ -19,7 +19,7 @@ from src.trend_research import research_instagram_trends
 LEDGER = agent.ROOT / "data/reels.json"
 TOPICS = agent.ROOT / "data/topics.json"
 OUTPUT = agent.ROOT / "out"
-SEQUENCE = ("horror", "town", "mythology", "science", "trending")
+SEQUENCE = ("horror", "town", "science", "trending")  # mythology is paused until its deity art is accurate
 TTS_MODELS, TTS_VOICE = ("gemini-3.8-flash-tts", "gemini-3.8-flash-lite-tts", "gemini-2.5-flash-preview-tts"), "Achird"
 TTS_STYLE = ("A deep-voiced male storyteller: energetic, dramatic and full of emotion, with suspense, "
              "wonder and punchy emphasis that follow the meaning of the line. Brisk pace, with a clear pause between lines.")
