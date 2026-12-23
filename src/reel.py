@@ -29,13 +29,17 @@ TTS_STYLE = ("A deep-voiced male storyteller: energetic, dramatic and full of em
 GENRES = {
     "horror": "a family-friendly Indian village mystery with a chill ending; no gore, no death shown",
     "mythology": "a respectful retelling of a well-known Puranic or epic tale, faithful to the traditional story",
-    "town": "an 'In this town' tale, entirely in English; the first line and the title begin with 'In this town'; it is about a snowy little town with one strange rule, told by a boy or girl who lives there; never mention blocks, plastic, toys, any game or brand",
+    "town": "an 'In this town' tale, entirely in English; the first line and the title begin with 'In this town'; it is about a snowy little town with one strange rule, told by a boy called Milo who lives there, with his friend Ruby, the neighbour Mr. Hale or Grandpa Otis when the story needs them; always call people by these names (in the story, hero is Milo, friend is Ruby, adult is Mr. Hale, elder is Grandpa Otis); never mention blocks, plastic, toys, any game or brand",
     "science": "a surprising science fact told as a mini story; use only well-established textbook science and no health advice",
     "trending": "a light everyday what-if or relatable comedy inspired by a current harmless trend; no news, politics or real people",
 }
 
 
-SCHEDULE_SLOTS = {"30 9 * * *": "15:00", "55 13 * * *": "19:30", "10 14 * * *": "19:30", "25 14 * * *": "19:30"}
+# GitHub often starts crons late, so early ones wait for the slot and later ones are backups.
+SCHEDULE_SLOTS = {"40 7 * * *": "15:00", "30 8 * * *": "15:00", "30 9 * * *": "15:00",
+                  "10 12 * * *": "19:30", "0 13 * * *": "19:30", "55 13 * * *": "19:30",
+                  "10 14 * * *": "19:30", "25 14 * * *": "19:30"}
+BUILD_SECONDS = 360  # roughly how long writing, voicing and drawing a reel takes
 
 
 def slot_key(now: datetime, schedule_cron: str | None = None) -> str:
@@ -54,6 +58,12 @@ def slot_key(now: datetime, schedule_cron: str | None = None) -> str:
             due -= timedelta(days=1)
         day = due.astimezone(now.tzinfo).date()
     return f"{day.isoformat()}-{clock}"
+
+
+def wait_seconds(now: datetime, slot: str) -> float:
+    """How long an early run should sleep so the reel goes out at its slot."""
+    due = datetime.strptime(slot, "%Y-%m-%d-%H:%M").replace(tzinfo=now.tzinfo)
+    return max(0.0, (due - now).total_seconds() - BUILD_SECONDS)
 
 
 def _insight_values(payload: dict) -> dict:
@@ -137,10 +147,10 @@ def write_story(genre: str, reels: list[dict], trends: str | None, idea: str | N
     language = "simple English only, with no Hindi" if genre == "town" else "Hindi (Devanagari)"
     prompt = (
         f"Write one standalone Instagram reel story in {language}: {GENRES[genre]}. Original wording, no "
-        "copyrighted characters. Return JSON: title (max 6 words), caption ({language} hook, one genuine question about the story, "
+        "copyrighted characters. Give every person in the story a fitting proper name. Return JSON: title (max 6 words), caption ({language} hook, one genuine question about the story, "
         "the line 'Story, art and voiceover are AI-assisted', 3-5 relevant hashtags), scenes (6-7 items, each with line: one spoken sentence "
         f"of 6-14 words; background: one of {', '.join(render.BACKGROUNDS)}; characters: 1-2 of "
-        f"{', '.join(render.CHARACTERS)}, speaker first). The first line is a strong hook and the last is the twist. "
+        f"{', '.join(c for c in render.CHARACTERS if not c.startswith('block'))}, speaker first). The first line is a strong hook and the last is the twist. "
         "Also return look (in English: the recurring characters' age, face, hair and clothes, under 60 words) and give "
         "every scene a visual (in English: what is seen, the action, emotion and camera angle, under 60 words). The image "
         "model does not know names: in every visual describe each character's body in full, and give deities their "
@@ -182,6 +192,10 @@ def validate(story: dict) -> dict:
     for scene in scenes:
         if not str(scene.get("line", "")).strip():
             raise ValueError("A scene has no line.")
+        for text in ("line", "caption"):
+            if scene.get(text):
+                scene[text] = re.sub(r"(?i)block[ _-]?(boy|girl)", lambda m: "Milo" if m[1].lower() == "boy" else "Ruby",
+                                     str(scene[text]))
         if scene.get("background") not in render.BACKGROUNDS:
             scene["background"] = "village_night"
         for key, allowed in (("who", noir.PEOPLE), ("time", noir.TIMES), ("plate", noir.PLATES)):
@@ -296,7 +310,7 @@ def build(story: dict, destination: Path, voiced: bool) -> None:
         else:
             voices, durations = [], [max(2.2, len(s["line"]) / 13) for s in story["scenes"]]
         if genre_of(story) == "town":
-            toy3d.render_video(story["scenes"], story["title"], durations, work / "video.mp4")
+            toy3d.render_video(story["scenes"], story["title"], durations, work / "video.mp4", story.get("number", 1))
         else:  # every other story uses the flat 2D night style
             noir.render_video(story["scenes"], story["title"], durations, work / "video.mp4", story.get("number", 1))
         render.sound_bed(durations, work / "bed.wav")
@@ -351,7 +365,13 @@ def main() -> None:
     agent.require_secrets()
     user_id = agent.resolve_instagram_user_id()
     now = datetime.now(agent.TZ)
-    slot = slot_key(now, os.getenv("SCHEDULE_CRON", "").strip() or None)
+    cron = os.getenv("SCHEDULE_CRON", "").strip()
+    slot = slot_key(now, cron or None)
+    if cron and not dry_run and wait_seconds(now, slot):
+        print(f"Waiting for the {slot} slot.")
+        time.sleep(wait_seconds(now, slot))
+        subprocess.run(["git", "pull", "--rebase", "origin", agent.BRANCH], cwd=agent.ROOT, check=True)
+        now = datetime.now(agent.TZ)
     ledger = agent.read_json(LEDGER, {"reels": []})
     if not dry_run and any(r["slot"] == slot for r in ledger["reels"]):
         print(f"Already posted for {slot}; skipping.")

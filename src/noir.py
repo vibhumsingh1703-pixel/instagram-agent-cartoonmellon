@@ -442,6 +442,19 @@ def scene_art(scene: dict) -> Image.Image:
     return compose(*scene_layers(scene), 2.0, 0.6)
 
 
+# Each reel gets its own colour grade and weather, so no two look alike in a row.
+LOOKS = (((1.0, 1.0, 1.0), "dust"), ((0.86, 1.02, 1.12), "rain"), ((1.10, 0.94, 1.08), "petals"),
+         ((0.90, 1.10, 0.94), "fireflies"), ((1.12, 1.0, 0.84), "embers"))
+PARTICLES = {"dust": (26, (120, 112, 104), -16), "rain": (90, (116, 140, 172), 900),
+             "petals": (22, (198, 128, 152), 70), "fireflies": (18, (232, 222, 110), -8),
+             "embers": (30, (236, 140, 60), -90)}
+
+
+def look_for(number: int) -> tuple[list[int], str]:
+    tint, weather = LOOKS[number % len(LOOKS)]
+    return [min(255, int(v * channel)) for channel in tint for v in range(256)], weather
+
+
 def overlays() -> tuple[Image.Image, Image.Image]:
     """A vignette and a soft grain shared by every frame."""
     mask = Image.new("L", (W // 8, H // 8), 70)
@@ -482,34 +495,42 @@ def title_card(img: Image.Image, title: str, number: int):
 
 def render_video(scenes: list[dict], title: str, durations: list[float], destination: Path, number: int = 1):
     vignette, grain = overlays()
+    grade, weather = look_for(number)
+    count, colour, speed = PARTICLES[weather]
     proc = subprocess.Popen(["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24",
                              "-s", f"{W}x{H}", "-r", str(FPS), "-i", "-", "-c:v", "libx264", "-preset", "veryfast",
                              "-crf", "20", "-pix_fmt", "yuv420p", str(destination)], stdin=subprocess.PIPE)
     for index, (scene, seconds) in enumerate(zip(scenes, durations)):
         base, parts = scene_layers(scene)
+        mirrored = (number + index) % 2 and scene["shot"] in ("house", "window", "hands", "door", "tawa", "eyes", "moon")
         shade = ImageChops.multiply(vignette, grain)
         words = (scene.get("caption") or scene["line"]).split()
         chunks = [" ".join(words[i:i + 3]) for i in range(0, len(words), 3)]
         accent = (240, 92, 76) if scene["shot"] in ("eyes", "door", "window") else (238, 176, 74)
-        rng = random.Random(index)
-        motes = [(rng.uniform(0, W), rng.uniform(200, 1500), rng.uniform(1.5, 3.5)) for _ in range(26)]
+        rng = random.Random(number * 31 + index)
+        motes = [(rng.uniform(0, W), rng.uniform(200, 1500), rng.uniform(1.5, 3.5)) for _ in range(count)]
         frames = max(1, round(seconds * FPS))
         for n in range(frames):
             t = n / FPS
             progress = render.ease(n / frames)
             zoom = 1.11 - 0.09 * progress if index % 2 else 1.02 + 0.09 * progress
             art = compose(base, parts, t, n / frames)
+            if mirrored:
+                art = art.transpose(Image.FLIP_LEFT_RIGHT)
             cw, ch = art.width / zoom, art.height / zoom
             left, top = (art.width - cw) / 2, (art.height - ch) * 0.46
             img = art.resize((W, H), Image.BILINEAR, box=(left, top, left + cw, top + ch))
-            img = ImageChops.multiply(img, shade)
+            img = ImageChops.multiply(img, shade).point(grade)
             if scene["shot"] in ("face", "lamp", "tawa", "house"):  # flame flicker
                 flicker = 0.955 + 0.03 * math.sin(t * 11) + 0.015 * math.sin(t * 27)
                 img = img.point(lambda v, f=flicker: int(v * f))
             d = ImageDraw.Draw(img)
             for x, y, r in motes:
-                px, py = x + math.sin(t + y) * 14, (y - t * 16) % 1500
-                d.ellipse((px - r, py - r, px + r, py + r), fill=(120, 112, 104))
+                px, py = x + math.sin(t + y) * 14, (y + t * speed) % 1500
+                if weather == "rain":
+                    d.line([(px, py), (px - 6, py + 34)], fill=colour, width=2)
+                elif weather != "fireflies" or math.sin(t * 3 + x) > -0.3:
+                    d.ellipse((px - r, py - r, px + r, py + r), fill=colour)
             if index == 0 and t < 2.6:
                 title_card(img, title, number)
             caption(img, chunks[min(len(chunks) - 1, int(n / frames * len(chunks)))], accent)

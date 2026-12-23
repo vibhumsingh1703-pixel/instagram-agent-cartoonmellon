@@ -77,3 +77,15 @@ def test_narrate_falls_back_to_offline_espeak_after_gemini_limits(tmp_path, monk
     voices, durations = reel.narrate(["यह एक कहानी है", "और यह उसका अंत है"], tmp_path, "horror")
     assert calls == list(reel.TTS_MODELS)
     assert len(voices) == 2 and durations == [2.75, 2.75]
+
+
+def test_early_runs_wait_for_their_slot():
+    from datetime import datetime
+    from zoneinfo import ZoneInfo
+
+    from src import reel
+    early = datetime(2026, 12, 24, 13, 30, tzinfo=ZoneInfo("Asia/Kolkata"))
+    slot = reel.slot_key(early, "40 7 * * *")
+    assert slot == "2026-12-24-15:00"
+    assert reel.wait_seconds(early, slot) == 90 * 60 - reel.BUILD_SECONDS
+    assert reel.wait_seconds(early.replace(hour=16), slot) == 0

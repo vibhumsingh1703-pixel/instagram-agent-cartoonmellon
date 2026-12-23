@@ -442,27 +442,33 @@ def frame(scene, background, objects, flats, stage, t, progress):
     return img.resize((W, H), Image.LANCZOS)
 
 
-def render_video(scenes: list[dict], title: str, durations: list[float], destination: Path):
+# Each town reel gets its own street layout, colour of light and snowfall.
+TINTS = ((1.0, 1.0, 1.0), (1.06, 0.97, 0.90), (0.90, 0.99, 1.10), (1.04, 0.94, 1.06))
+
+
+def render_video(scenes: list[dict], title: str, durations: list[float], destination: Path, number: int = 1):
+    tint = TINTS[number % len(TINTS)]
+    grade = [min(255, int(v * channel)) for channel in tint for v in range(256)]
     proc = subprocess.Popen(["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24",
                              "-s", f"{W}x{H}", "-r", str(FPS), "-i", "-", "-c:v", "libx264", "-preset", "veryfast",
                              "-crf", "21", "-pix_fmt", "yuv420p", str(destination)], stdin=subprocess.PIPE)
     mask = Image.new("L", (W // 8, H // 8), 185)
     ImageDraw.Draw(mask).ellipse((-30, -10, W // 8 + 30, H // 8 + 10), fill=255)
     vignette = mask.filter(ImageFilter.GaussianBlur(18)).resize((W, H), Image.BILINEAR).convert("RGB")
-    rng = random.Random(3)
-    snow = [(rng.uniform(0, W), rng.uniform(0, H), rng.uniform(2, 6), rng.uniform(70, 170)) for _ in range(70)]
+    rng = random.Random(number)
+    snow = [(rng.uniform(0, W), rng.uniform(0, H), rng.uniform(2, 6), rng.uniform(70, 170)) for _ in range((70, 25, 130)[number % 3])]
     clock = 0.0
     for index, (scene, seconds) in enumerate(zip(scenes, durations)):
         stage = scene.get("stage") if scene.get("stage") in STAGES else "street_sunset"
         scene = dict(scene, stage=stage)
         background = sky(THEMES[stage], stage)
-        objects, flats = scenery(stage, 11)
+        objects, flats = scenery(stage, 11 + number)
         words = scene["line"].split()
         chunks = [" ".join(words[i:i + 3]) for i in range(0, len(words), 3)]
         frames = max(1, round(seconds * FPS))
         for n in range(frames):
             t = n / FPS
-            img = ImageChops.multiply(frame(scene, background, objects, flats, stage, t, n / frames), vignette)
+            img = ImageChops.multiply(frame(scene, background, objects, flats, stage, t, n / frames), vignette).point(grade)
             if stage != "room":
                 d = ImageDraw.Draw(img)
                 now = clock + t
