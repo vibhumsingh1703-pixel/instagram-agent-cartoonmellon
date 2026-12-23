@@ -21,3 +21,12 @@ def test_scene_is_built_from_the_script_and_moves():
         assert scene["people"][0]["age"] == "child"
         base, parts = noir.scene_layers(scene, 3)
         assert noir.compose(base, parts, 0.2, 0.1).tobytes() != noir.compose(base, parts, 1.5, 0.6).tobytes()
+
+
+def test_objects_stay_off_faces():
+    person = {"name": "a", "age": "adult", "pose": "stand"}
+    scene = {"props": [{"item": "phone", "place": "center"}, {"item": "stove", "place": "bottom", "size": "large"}]}
+    for prop, x, y, size, behind, still in stage2d.arrange(scene, [(person, 540)]):
+        assert x != 540 and y + size <= stage2d.FLOOR + 1
+    held = stage2d.arrange(scene, [({**person, "pose": "hold"}, 540)])[0]
+    assert held[1] == 540 and held[2] > 800

@@ -717,6 +717,62 @@ def movement(name: str, x: float, y: float, order: int):
     return motion
 
 
+# things that stand on the floor, things a person can hold, and seats that belong under their user
+GROUNDED = ("bed", "sofa", "table", "chair", "stove", "car", "bus", "train", "door", "tree", "house", "ladder",
+            "bicycle", "box", "pot", "plant", "dog", "cat", "cow", "tv", "mountain")
+HOLDABLE = ("phone", "book", "cup", "key", "envelope", "paper", "gift", "box", "roti", "lamp", "flower", "pen", "bag",
+            "glass_water", "pot", "plate", "food", "bird", "fish", "ball", "clock", "cake")
+SEATS = ("bed", "sofa", "chair")
+
+
+def arrange(scene: dict, placed: list) -> list:
+    """Decide where each object goes so that it never covers a face: (prop, x, y, size, behind, still)."""
+    props = [p for p in scene.get("props", []) if isinstance(p, dict)][:5]
+    air = sum(str(p.get("place", "top")).startswith("top") for p in props)
+    people = {x: person for person, x in placed}
+    used = set(people)
+    holder = next(((person, x) for person, x in placed if person.get("pose") == "hold"), None)
+    out = []
+    for prop in props:
+        item = prop.get("item")
+        place = {"bottom": "front"}.get(prop.get("place"), prop.get("place"))
+        place = place if place in SPOT else "top"
+        size = SIZES.get(prop.get("size"), 150)
+        x, y = SPOT[place]
+        grounded = item in GROUNDED and prop.get("motion") not in ("float", "orbit", "rise", "fall", "spin")
+        if holder and item in HOLDABLE and not place.startswith("top"):
+            person, px = holder
+            s = {"child": 0.76, "elder": 0.95}.get(person.get("age"), 1.0)
+            out.append((prop, px, FLOOR - 340 * s, min(size, 90) * s, False, True))
+            holder = None
+            continue
+        if place.startswith("top") and not grounded:
+            if people:  # keep it above the heads
+                y, size = 440, min(size, 130)
+            out.append((prop, x, y, min(size, 140) if air > 1 else size, False, False))
+            continue
+        x = {"front": 540}.get(place, x if place in ("left", "center", "right") else 540)
+        seat = item in SEATS and any(person.get("pose") in ("sit", "lie") for person in people.values())
+        if seat:
+            x = next(px for px, person in people.items() if person.get("pose") in ("sit", "lie"))
+        elif x in used:
+            free = [spot for spot in (830, 250, 540) if spot not in used]
+            if not free:  # the floor is full, so it hangs above everyone
+                out.append((prop, x, 420, min(size, 120), False, False))
+                continue
+            x = free[0]
+        used.add(x)
+        if people and x == 540 and len(people) > 1:
+            size = min(size, 150)
+        if grounded or seat:
+            size = min(size, 170) if item not in ("bed", "sofa", "table", "car", "bus", "train") else size
+            out.append((prop, x, FLOOR - size * 0.6 if item in ("bed", "sofa", "table", "car", "bus", "train")
+                        else FLOOR - size, size, True, item in ("bed", "sofa", "table", "chair", "stove", "door")))
+        else:
+            out.append((prop, x, 980 if people else 900, size, False, False))
+    return out
+
+
 def layers(scene: dict, seed: int = 0):
     """Background and moving parts for one line of the script."""
     setting = scene.get("setting") if scene.get("setting") in SETTINGS else "plain"
@@ -734,28 +790,13 @@ def layers(scene: dict, seed: int = 0):
         placed.append((person, spots[place]))
 
     things = []
-    props = [p for p in scene.get("props", []) if isinstance(p, dict)][:5]
-    air = sum(str(p.get("place", "top")).startswith("top") for p in props)
-    for order, prop in enumerate(props):
-        place = prop.get("place") if prop.get("place") in SPOT else "top"
-        size = SIZES.get(prop.get("size"), 150)
-        x, y = SPOT[place]
+    for order, (prop, x, y, size, behind, still) in enumerate(arrange(scene, placed)):
         item = prop.get("item")
-        if place in ("left", "center", "right"):
-            if spots[place] in [px for _, px in placed]:  # someone stands here, so lift it clear
-                y, size = 520, min(size, 150)
-            else:
-                y = FLOOR - size
-        big = item in ("bed", "sofa", "table", "car", "bus", "train") and place in ("left", "center", "right")
-        if big:
-            y = FLOOR - size * 0.6
-        elif place.startswith("top") and air > 1:
-            size = min(size, 140)  # keep neighbours in the air from overlapping
         layer = Layer(lambda c, item=item, x=x, y=y, size=size, prop=prop:
                       draw_shapes(c, prop["shapes"], x, y, size) if prop.get("shapes")
                       else draw_prop(c, item, x, y, size, colour(prop.get("color"), None)),
-                      None if big else movement(prop.get("motion", "none"), x, y, order))
-        things.append((big, layer))
+                      None if still else movement(prop.get("motion", "none"), x, y, order))
+        things.append((behind, layer))
 
     parts += [layer for big, layer in things if big]  # furniture sits behind people
     for order, (person, x) in enumerate(placed):

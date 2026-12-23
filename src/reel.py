@@ -134,7 +134,12 @@ def scene_fields(genre: str) -> str:
                 + ", ".join(toy3d.SHOTS) + "; never the same twice in a row, and the first is close); people (1-2 of "
                 + ", ".join(toy3d.CAST) + "; hero is the narrator and comes first; include friend, adult or elder "
                 "whenever the story involves someone else, so most scenes show two people); mood ("
-                + ", ".join(toy3d.MOODS) + "); action (" + ", ".join(toy3d.ACTIONS) + "). ")
+                + ", ".join(toy3d.MOODS) + "); action (" + ", ".join(toy3d.ACTIONS) + "). THE PICTURES MUST SHOW THE "
+                "SCRIPT: pick the stage where the line happens, the action it describes, and give props (1-3 of {item, "
+                "place (" + ", ".join(toy3d.PLACES) + "), motion (" + ", ".join(toy3d.PROP_MOTIONS) + "), color "
+                "(optional #rrggbb)}) for the things the line mentions. item is one of " + ", ".join(toy3d.ITEMS)
+                + ". If something important is not listed, give it a new item name plus blocks: 2-12 boxes {v: [x, y, z, "
+                "width, height, depth], color} with y up from the floor, the whole object about 2 units big. ")
     return (
         "THE PICTURES MUST SHOW THE SCRIPT. Each scene is drawn from your description, so for every line pick the "
         "place where it happens, who is there, what they are doing and feeling, and draw every important thing the "

@@ -12,11 +12,17 @@ from src import render
 
 W, H, FPS = render.W, render.H, render.FPS
 RW, RH = 1350, 2400  # drawn larger, then scaled down for smooth edges
-STAGES = ("street_sunset", "street_day", "forest_night", "room")
+STAGES = ("street_sunset", "street_day", "forest_night", "room", "bedroom", "classroom", "shop", "square", "snowfield")
+ITEMS = ("table", "bed", "chair", "clock", "door", "box", "gift", "book", "letter", "phone", "lamp", "cake", "ball",
+         "bell", "key", "sign", "tree", "snowman", "heart", "star", "question", "well", "bench", "car", "fire",
+         "balloon", "coin", "mirror", "bucket")
+PLACES = ("left", "right", "front", "above", "back")
+PROP_MOTIONS = ("none", "float", "spin", "bounce", "shake", "grow")
+INDOORS = {"room": (226, 214, 190), "bedroom": (196, 178, 216), "classroom": (176, 204, 180), "shop": (232, 190, 160)}
 SHOTS = ("wide", "medium", "close", "follow", "high")
 CAST = ("hero", "friend", "adult", "elder")
 MOODS = ("neutral", "happy", "sad", "worried", "angry", "shocked")
-ACTIONS = ("idle", "walk", "talk", "point", "run")
+ACTIONS = ("idle", "walk", "talk", "point", "run", "sit", "sleep", "jump", "cheer", "wave", "hold")
 LOOKS = {
     "hero": dict(coat=(40, 160, 92), legs=(40, 58, 88), hat=(228, 70, 60), scarf=(246, 204, 66), hand=(200, 46, 46),
                  hair=(86, 50, 34), size=1.0),
@@ -38,6 +44,9 @@ THEMES = {
     "room": dict(top=(238, 228, 208), bottom=(232, 218, 194), ground=(176, 122, 78), sun=None,
                  light=(1.04, 0.98, 0.9), shade=(0.64, 0.58, 0.60)),
 }
+for _name in ("bedroom", "classroom", "shop"):
+    THEMES[_name] = dict(THEMES["room"], top=INDOORS[_name], bottom=INDOORS[_name])
+THEMES["square"], THEMES["snowfield"] = THEMES["street_day"], THEMES["street_sunset"]
 
 
 def add(a, b):
@@ -195,6 +204,109 @@ def face_marks(head, mood, talking, t):
     return marks
 
 
+def prop_faces(prop, x, y, z, t, progress):
+    """One object as blocks, standing on (x, y, z), with its motion applied."""
+    item = prop.get("item")
+    tint = prop.get("color")
+    try:
+        tint = tuple(int(str(tint).lstrip("#")[i:i + 2], 16) for i in (0, 2, 4))
+    except ValueError:
+        tint = None
+    wood, dark, white, red, gold = (150, 100, 62), (52, 44, 52), (246, 244, 240), (222, 66, 60), (250, 200, 70)
+    faces = []
+
+    def B(dx, dy, dz, w, h, d, colour, bevel=0.08):
+        faces.extend(block((x + dx, y + dy, z + dz), (w, h, d), colour, bevel))
+
+    if isinstance(prop.get("blocks"), list):  # anything the library lacks, built by the story writer
+        for piece in prop["blocks"][:16]:
+            try:
+                v = [max(-3.0, min(3.0, float(n))) for n in piece["v"][:6]]
+                colour = tuple(int(str(piece.get("color", "#c8c0b4")).lstrip("#")[i:i + 2], 16) for i in (0, 2, 4))
+                B(v[0], v[1], v[2], abs(v[3]), abs(v[4]), abs(v[5]), colour)
+            except (KeyError, TypeError, ValueError, IndexError):
+                continue
+    elif item == "table":
+        B(0, 0.95, 0, 1.6, 0.18, 1.0, tint or wood), B(-0.65, 0.43, 0, 0.16, 0.86, 0.16, wood), B(0.65, 0.43, 0, 0.16, 0.86, 0.16, wood)
+    elif item == "bed":
+        B(0, 0.4, 0, 2.6, 0.45, 1.2, wood), B(0.25, 0.72, 0, 1.9, 0.25, 1.22, tint or (112, 120, 200), 0.12), B(-0.95, 0.75, 0, 0.55, 0.24, 0.9, white, 0.1), B(-1.38, 0.7, 0, 0.18, 1.2, 1.25, wood)
+    elif item == "chair":
+        B(0, 0.6, 0, 0.8, 0.14, 0.8, tint or wood), B(0, 1.15, -0.35, 0.8, 1.0, 0.12, tint or wood), B(-0.3, 0.27, 0, 0.12, 0.55, 0.7, wood), B(0.3, 0.27, 0, 0.12, 0.55, 0.7, wood)
+    elif item == "clock":
+        B(0, 0.7, 0, 1.4, 1.4, 0.24, tint or wood, 0.35), B(0, 0.7, 0.14, 1.1, 1.1, 0.08, white, 0.3), B(0, 0.95, 0.22, 0.09, 0.5, 0.04, dark, 0.02), B(0.2, 0.7, 0.22, 0.4, 0.09, 0.04, dark, 0.02)
+    elif item == "door":
+        B(0, 1.55, 0, 1.6, 3.1, 0.22, (96, 62, 44)), B(0, 1.5, 0.12, 1.3, 2.85, 0.08, tint or wood), B(0.45, 1.5, 0.22, 0.16, 0.16, 0.12, gold)
+    elif item == "box":
+        B(0, 0.45, 0, 1.0, 0.9, 0.9, tint or (196, 146, 92)), B(0, 0.95, 0, 1.12, 0.18, 1.0, (214, 168, 110))
+    elif item == "gift":
+        B(0, 0.45, 0, 0.9, 0.9, 0.9, tint or red), B(0, 0.45, 0, 0.2, 0.94, 0.94, gold, 0.02), B(0, 1.0, 0, 0.5, 0.22, 0.3, gold, 0.1)
+    elif item in ("book", "letter"):
+        B(0, 0.45, 0, 0.9, 0.7, 0.14, tint or (red if item == "book" else white)), B(0, 0.45, 0.09, 0.72, 0.56, 0.05, white, 0.02), B(0, 0.45, 0.13, 0.12, 0.12, 0.03, dark if item == "book" else red, 0.02)
+    elif item == "phone":
+        B(0, 0.6, 0, 0.55, 1.05, 0.12, dark, 0.06), B(0, 0.62, 0.08, 0.44, 0.82, 0.04, tint or (110, 190, 240), 0.01)
+    elif item == "lamp":
+        B(0, 0.1, 0, 0.6, 0.2, 0.6, dark), B(0, 0.6, 0, 0.12, 0.9, 0.12, dark, 0.03), B(0, 1.25, 0, 0.8, 0.55, 0.8, tint or (255, 224, 130), 0.25)
+    elif item == "cake":
+        B(0, 0.3, 0, 1.3, 0.6, 1.0, (232, 150, 176), 0.2), B(0, 0.75, 0, 0.9, 0.35, 0.7, (250, 220, 190), 0.14)
+        for dx in (-0.22, 0.22):
+            B(dx, 1.1, 0, 0.09, 0.34, 0.09, white, 0.02), B(dx, 1.36, 0, 0.12, 0.16, 0.12, (255, 170, 60), 0.05)
+    elif item == "ball":
+        B(0, 0.45, 0, 0.9, 0.9, 0.9, tint or red, 0.38)
+    elif item == "bell":
+        B(0, 0.95, 0, 0.6, 0.6, 0.6, tint or gold, 0.24), B(0, 0.55, 0, 1.0, 0.28, 1.0, tint or gold, 0.12), B(0, 0.32, 0, 0.22, 0.22, 0.22, (170, 120, 50), 0.09)
+    elif item == "key":
+        B(-0.45, 0.5, 0, 0.55, 0.55, 0.16, tint or gold, 0.2), B(0.2, 0.5, 0, 0.9, 0.16, 0.14, tint or gold, 0.04), B(0.5, 0.33, 0, 0.14, 0.24, 0.14, gold, 0.03), B(0.25, 0.35, 0, 0.14, 0.2, 0.14, gold, 0.03)
+    elif item == "sign":
+        B(0, 0.7, 0, 0.18, 1.4, 0.18, wood, 0.04), B(0, 1.55, 0.04, 1.5, 0.85, 0.16, tint or (216, 172, 112))
+        for dy in (1.72, 1.48, 1.3):
+            B(0, dy, 0.14, 1.0, 0.09, 0.04, dark, 0.01)
+    elif item == "tree":
+        faces.extend(tree(x, z, 0.85))
+    elif item == "snowman":
+        B(0, 0.55, 0, 1.1, 1.1, 1.0, white, 0.42), B(0, 1.4, 0, 0.75, 0.75, 0.7, white, 0.3), B(0, 1.4, 0.42, 0.12, 0.12, 0.4, (245, 140, 50), 0.04), B(0, 1.9, 0, 0.6, 0.35, 0.6, dark, 0.08)
+        for dx in (-0.16, 0.16):
+            B(dx, 1.55, 0.36, 0.11, 0.11, 0.06, dark, 0.02)
+    elif item == "heart":
+        B(-0.27, 0.8, 0, 0.56, 0.56, 0.3, tint or red, 0.22), B(0.27, 0.8, 0, 0.56, 0.56, 0.3, tint or red, 0.22), B(0, 0.5, 0, 0.6, 0.5, 0.3, tint or red, 0.2), B(0, 0.2, 0, 0.24, 0.24, 0.28, tint or red, 0.08)
+    elif item == "star":
+        B(0, 0.7, 0, 1.3, 0.36, 0.26, tint or gold, 0.14), B(0, 0.75, 0, 0.36, 1.3, 0.26, tint or gold, 0.14), B(0, 0.7, 0, 0.7, 0.7, 0.3, tint or gold, 0.12)
+    elif item == "question":
+        for dx, dy in ((-0.32, 1.3), (-0.16, 1.52), (0.12, 1.55), (0.34, 1.36), (0.28, 1.08), (0.06, 0.88), (0, 0.62), (0, 0.15)):
+            B(dx, dy, 0, 0.3, 0.3, 0.26, tint or gold, 0.1)
+    elif item == "well":
+        B(0, 0.45, 0, 1.6, 0.9, 1.2, (150, 150, 162)), B(-0.7, 1.4, 0, 0.14, 1.2, 0.14, wood, 0.03), B(0.7, 1.4, 0, 0.14, 1.2, 0.14, wood, 0.03), B(0, 2.1, 0, 1.9, 0.3, 1.3, red, 0.12)
+    elif item == "bench":
+        B(0, 0.55, 0, 2.0, 0.16, 0.6, tint or wood), B(0, 1.0, -0.28, 2.0, 0.45, 0.1, tint or wood), B(-0.8, 0.27, 0, 0.14, 0.55, 0.5, dark), B(0.8, 0.27, 0, 0.14, 0.55, 0.5, dark)
+    elif item == "car":
+        B(0, 0.6, 0, 2.3, 0.7, 1.1, tint or red, 0.2), B(-0.1, 1.15, 0, 1.3, 0.6, 1.0, (190, 224, 248), 0.22)
+        for dx in (-0.75, 0.75):
+            B(dx, 0.3, 0.55, 0.55, 0.55, 0.22, dark, 0.2)
+    elif item == "fire":
+        k = 1 + 0.15 * math.sin(t * 11)
+        B(0, 0.12, 0, 1.0, 0.22, 0.8, wood), B(0, 0.55 * k, 0, 0.62, 0.8 * k, 0.5, (246, 120, 44), 0.24), B(0, 0.45 * k, 0.28, 0.32, 0.45 * k, 0.2, (255, 218, 90), 0.09)
+    elif item == "balloon":
+        B(0, 1.5, 0, 0.8, 1.0, 0.7, tint or red, 0.34), B(0, 0.55, 0, 0.04, 0.95, 0.04, white, 0.01)
+    elif item == "coin":
+        B(0, 0.55, 0, 0.8, 0.8, 0.16, gold, 0.3), B(0, 0.55, 0.1, 0.4, 0.4, 0.04, (226, 170, 50), 0.14)
+    elif item == "mirror":
+        B(0, 1.3, 0, 1.2, 2.4, 0.18, tint or gold, 0.3), B(0, 1.3, 0.11, 0.95, 2.1, 0.04, (184, 220, 240), 0.01)
+    else:  # bucket and anything unnamed
+        B(0, 0.4, 0, 0.8, 0.8, 0.8, tint or (120, 150, 190), 0.16), B(0, 0.85, 0, 0.9, 0.12, 0.9, dark, 0.04)
+
+    motion = prop.get("motion")
+    dx = math.sin(t * 36) * 0.07 if motion == "shake" else 0.0
+    dy = {"float": 0.25 + math.sin(t * 2.2) * 0.22, "bounce": abs(math.sin(t * 4.2)) * 0.8}.get(motion, 0.0)
+    pop = render.ease(min(1.0, t / 0.45))
+    size = max(0.05, pop * (0.5 + 0.8 * render.ease(progress) if motion == "grow" else 1.0) * prop.get("scale", 1.0))
+    turn = t * 1.8 if motion == "spin" else 0.0
+
+    def move(p):
+        q = (x + (p[0] - x) * size + dx, y + (p[1] - y) * size + dy, z + (p[2] - z) * size)
+        return rot_y(q, turn, (x, y, z)) if turn else q
+
+    return [([move(p) for p in f], c, move(m)) for f, c, m in faces]
+
+
 def person(kind, x, z, t, mood="neutral", action="idle", facing=0.0):
     """Return the body parts of one block person, posed for time t, plus face decals."""
     look = LOOKS[kind]
@@ -202,10 +314,13 @@ def person(kind, x, z, t, mood="neutral", action="idle", facing=0.0):
     speed = 9.0 if action == "run" else 6.0
     swing = math.sin(t * speed) * (0.75 if action == "run" else 0.5) if moving else 0.0
     bob = abs(math.sin(t * speed)) * 0.08 if moving else math.sin(t * 2.2 + x) * 0.018
+    lift = abs(math.sin(t * 4.5)) * 0.75 if action == "jump" else (abs(math.sin(t * 6)) * 0.18 if action == "cheer" else 0.0)
+    if action == "sit":
+        lift = -0.55
     parts = []  # (order, faces)
     for side in (-1, 1):
         hip = (side * 0.27, 1.3, 0.0)
-        angle = swing * side
+        angle = -1.45 if action == "sit" else swing * side
         leg = block((side * 0.27, 0.69, 0), (0.5, 1.2, 0.55), look["legs"], 0.09)
         leg += block((side * 0.27, 0.13, 0.05), (0.54, 0.26, 0.68), (58, 40, 34), 0.09)
         parts.append((0, [([rot_x(p, angle, hip) for p in f], c, rot_x(m, angle, hip)) for f, c, m in leg]))
@@ -215,6 +330,12 @@ def person(kind, x, z, t, mood="neutral", action="idle", facing=0.0):
         angle = -swing * side + math.sin(t * 1.7 + side) * 0.03
         if action == "point" and side == 1:
             angle = -1.35 * render.ease(min(1, t / 0.6))
+        if action == "cheer" or action == "jump":
+            angle = -2.75 + math.sin(t * 8 + side) * 0.25
+        if action == "wave" and side == 1:
+            angle = -2.5 + math.sin(t * 10) * 0.4
+        if action == "hold":
+            angle = -1.2 + math.sin(t * 2) * 0.05
         if action == "talk" and side == 1:
             angle = -0.45 - math.sin(t * 5) * 0.18
         arm = block((side * 0.82, 2.04 + bob, 0), (0.44, 1.02, 0.5), look["coat"], 0.11)
@@ -238,12 +359,14 @@ def person(kind, x, z, t, mood="neutral", action="idle", facing=0.0):
         hat += block((0, head_y + 0.41, 0), (1.14, 0.17, 1.0), (246, 246, 250), 0.07)
         hat += block((0.05, head_y + 0.86 + math.sin(t * 3) * 0.015, 0), (0.32, 0.3, 0.32), (250, 250, 253), 0.13)
     parts.append((5, hat))
-    marks = face_marks((0, head_y, 0.437), mood, action == "talk", t + x)
+    marks = face_marks((0, head_y, 0.437), "neutral" if action == "sleep" else mood, action == "talk", 3.31 if action == "sleep" else t + x)
 
     size = look["size"]
 
     def place(p):
-        p = (x + p[0] * size, p[1] * size, z + p[2] * size)
+        if action == "sleep":  # lie down on one side, head to the left
+            p = (-(p[1] - 1.9), 1.75 + p[0] + math.sin(t * 1.6) * 0.02, p[2])
+        p = (x + p[0] * size, (p[1] + lift) * size, z + p[2] * size)
         return rot_y(p, facing, (x, 0, z))
 
     placed = [(order, [([place(p) for p in f], c, place(m)) for f, c, m in faces]) for order, faces in parts]
@@ -327,9 +450,30 @@ def scenery(stage, seed):
         for i in range(14):
             x, z = (0.35 if i % 2 else -0.05), 2.2 - i * 0.9
             flats.append(([(x, 0, z), (x + 0.28, 0, z), (x + 0.28, 0, z + 0.45), (x, 0, z + 0.45)], (-26, -30, -40)))
-    else:  # room
-        objects.append(((0, 2, -4), block((0, 3, -4.4), (14, 6, 0.3), (226, 214, 190), 0.02), []))
-        for x in (-2.8, 2.8):
+    elif stage == "square":
+        for x, z, colour in ((-7.5, -12, (190, 160, 196)), (0, -18, (226, 196, 150)), (7.5, -12, (150, 190, 170)),
+                             (-9, -3, (222, 150, 130)), (9, -3, (130, 170, 200))):
+            faces, decor = house(x, z, colour)
+            objects.append(((x, 2, z), faces, decor))
+        objects.append(((0, 2, -9), tree(0, -9, 1.7) + block((0, 6.4, -9), (0.6, 0.6, 0.6), (255, 214, 90), 0.2), []))
+    elif stage == "snowfield":
+        for _ in range(22):
+            x, z = rng.uniform(-18, 18), rng.uniform(-30, -10)
+            objects.append(((x, 2, z), tree(x, z, rng.uniform(1.0, 1.7)), []))
+    else:  # indoors
+        wall = INDOORS.get(stage, INDOORS["room"])
+        objects.append(((0, 2, -4), block((0, 3, -4.4), (14, 6, 0.3), wall, 0.02), []))
+        if stage == "classroom":
+            objects.append(((0, 3, -4), block((0, 4.3, -4.15), (4.6, 2.0, 0.1), (110, 78, 56), 0.02),
+                            block((0, 4.3, -4.05), (4.3, 1.75, 0.06), (44, 84, 66), 0.01)))
+        elif stage == "shop":
+            for y in (3.6, 4.8):
+                shelf = block((0, y, -4.0), (8.0, 0.14, 0.5), (120, 80, 56), 0.02)
+                for i in range(9):
+                    shelf += block((-3.6 + i * 0.9, y + 0.4, -4.0), (0.5, rng.uniform(0.4, 0.8), 0.4),
+                                   tuple(rng.randrange(90, 230) for _ in range(3)), 0.1)
+                objects.append(((0, y, -4.0), shelf, []))
+        for x in (-2.8, 2.8) if stage in ("room", "bedroom") else ():
             objects.append(((x, 2.8, -4), block((x, 2.9, -4.18), (1.7, 1.7, 0.1), (110, 78, 56), 0.02),
                             block((x, 2.9, -4.1), (1.45, 1.45, 0.06), (150, 200, 240), 0.01)))
         objects.append(((3.6, 0.8, -2.4), block((3.6, 0.8, -2.4), (2.0, 1.6, 1.0), (150, 96, 62), 0.08), []))
@@ -386,9 +530,35 @@ def direct(scene, progress, t):
     return camera, people
 
 
+def scene_props(scene, camera_z, t, progress):
+    """Place the things the line mentions around the people, without covering them."""
+    spots = {"left": (-2.0, 0.0, -1.0), "right": (2.0, 0.0, -1.0), "front": (0.0, 0.0, 2.2),
+             "above": (0.0, 4.9, 0.0), "back": (0.0, 0.0, -2.4)}
+    out = []
+    for prop in [p for p in scene.get("props") or [] if isinstance(p, dict)][:4]:
+        place = prop.get("place") if prop.get("place") in spots else "right"
+        x, y, z = spots[place]
+        if prop.get("item") == "bed" and scene.get("action") == "sleep":
+            x, z = 0.0, -0.4
+            prop = dict(prop, scale=1.45)
+        elif prop.get("item") in ("chair", "bench", "bed") and scene.get("action") == "sit":
+            x, z = 0.0, -0.5
+            prop = dict(prop, scale=1.25)
+        elif place == "front" and scene.get("action") == "hold":
+            y, z = 1.7, 1.0
+        z += camera_z
+        faces = prop_faces(prop, x, y, z, t, progress)
+        out.append(((x, y + 0.8, z), faces, []))
+    return out
+
+
 def frame(scene, background, objects, flats, stage, t, progress):
     theme = THEMES[stage]
+    if scene.get("props") and scene.get("shot") in ("close", "follow"):
+        scene = dict(scene, shot="medium")  # a tight frame would cut the objects off
     camera, people = direct(scene, progress, t)
+    anchor = people[0]["centre"][2] if people else 0.0
+    objects = objects + scene_props(scene, anchor, t, progress)
     img = background.copy()
     d = ImageDraw.Draw(img)
     sun_dir = unit((-0.3, 0.6, 0.75))
@@ -469,7 +639,7 @@ def render_video(scenes: list[dict], title: str, durations: list[float], destina
         for n in range(frames):
             t = n / FPS
             img = ImageChops.multiply(frame(scene, background, objects, flats, stage, t, n / frames), vignette).point(grade)
-            if stage != "room":
+            if stage not in INDOORS:
                 d = ImageDraw.Draw(img)
                 now = clock + t
                 for x, y, r, speed in snow:
