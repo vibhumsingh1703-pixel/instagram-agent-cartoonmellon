@@ -332,15 +332,16 @@ def render_video(scenes: list[dict], title: str, durations: list[float], destina
                              "-s", f"{W}x{H}", "-r", str(FPS), "-i", "-", "-c:v", "libx264", "-preset", "veryfast",
                              "-crf", "21", "-pix_fmt", "yuv420p", str(destination)], stdin=subprocess.PIPE)
     for index, (scene, seconds) in enumerate(zip(scenes, durations)):
-        base = background(scene["background"], index)
-        cast = scene["characters"][:2]
-        xs = [540] if len(cast) == 1 else [300, 780]
+        picture = scene.get("image")
+        base = Image.open(picture).convert("RGB") if picture else background(scene["background"], index)
+        cast = [] if picture else scene["characters"][:2]
+        xs = [300, 780] if len(cast) == 2 else [540]
         light = spotlight(xs[0], 1050)
         words = scene["line"].split()
         chunks = [" ".join(words[i:i + 3]) for i in range(0, len(words), 3)]
         frames = max(1, round(seconds * FPS))
         pull_back = index == len(scenes) - 1
-        close = index % 3 == 1
+        close = index % 3 == 1 and not picture
         name = scene["background"]
         accent = {"village_night": (255, 82, 72), "heaven": (150, 232, 190)}.get(name, (255, 214, 40))
         front = None
@@ -359,7 +360,8 @@ def render_video(scenes: list[dict], title: str, durations: list[float], destina
                 character(d, kind, x, t, talking=i == 0 and n < frames - 6, landed=t - 0.7)
             if front:
                 img.paste(front, (int(math.sin(t * 0.8) * 14), 0), front)
-            img = ImageChops.multiply(img, light)
+            if not picture:
+                img = ImageChops.multiply(img, light)
             progress = ease(n / frames)
             zoom = 1.14 - 0.12 * progress if pull_back else 1.02 + 0.12 * progress
             if close:

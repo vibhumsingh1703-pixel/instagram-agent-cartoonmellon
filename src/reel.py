@@ -8,12 +8,12 @@ import re
 import subprocess
 import tempfile
 import time
-from datetime import datetime
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 import requests
 
-from src import agent, render
+from src import agent, art, render
 from src.trend_research import research_instagram_trends
 
 LEDGER = agent.ROOT / "data/reels.json"
@@ -36,14 +36,21 @@ SCHEDULE_SLOTS = {"30 9 * * *": "15:00", "55 13 * * *": "19:30", "10 14 * * *": 
 
 
 def slot_key(now: datetime, schedule_cron: str | None = None) -> str:
-    """Give the two daily schedule triggers separate, stable idempotency keys."""
+    """Key a run by the time it was due, even when GitHub starts it hours late."""
     clock = SCHEDULE_SLOTS.get(schedule_cron or "")
+    day = now.date()
     if clock is None:
         minutes = now.hour * 60 + now.minute
         clock = min(("15:00", "19:30"), key=lambda value: abs(
             minutes - (int(value[:2]) * 60 + int(value[3:]))
         ))
-    return f"{now.date().isoformat()}-{clock}"
+    else:
+        minute, hour = (int(v) for v in schedule_cron.split()[:2])
+        due = now.astimezone(timezone.utc).replace(hour=hour, minute=minute, second=0, microsecond=0)
+        if due - now > timedelta(hours=1):
+            due -= timedelta(days=1)
+        day = due.astimezone(now.tzinfo).date()
+    return f"{day.isoformat()}-{clock}"
 
 
 def _insight_values(payload: dict) -> dict:
@@ -116,6 +123,8 @@ def write_story(genre: str, reels: list[dict], trends: str | None, idea: str | N
         "the line 'Story, art and voiceover are AI-assisted', 3-5 relevant hashtags), scenes (6-7 items, each with line: one spoken sentence "
         f"of 6-14 words; background: one of {', '.join(render.BACKGROUNDS)}; characters: 1-2 of "
         f"{', '.join(render.CHARACTERS)}, speaker first). The first line is a strong hook and the last is the twist. "
+        "Also return look (in English: the recurring characters' age, face, hair and clothes, under 60 words) and give "
+        "every scene a visual (in English: what is seen, the action, emotion and camera angle, under 40 words). "
         "Follow Instagram monetization and recommendation rules: no engagement bait (never ask to comment a word, like, "
         "share, tag or follow), no clickbait, gore, self-harm, hate, sexual content, real people, medical or financial "
         "claims. Make the plot, setting and twist clearly different from earlier ones. Total spoken text under 480 characters. Do not repeat these titles: "
@@ -237,6 +246,10 @@ def narrate(lines: list[str], work: Path) -> tuple[list[Path], list[float]]:
     return voices, durations
 
 
+def genre_of(story: dict) -> str:
+    return story.get("genre", "horror")
+
+
 def build(story: dict, destination: Path, voiced: bool) -> None:
     with tempfile.TemporaryDirectory() as tmp:
         work = Path(tmp)
@@ -244,6 +257,7 @@ def build(story: dict, destination: Path, voiced: bool) -> None:
             voices, durations = narrate([s["line"] for s in story["scenes"]], work)
         else:
             voices, durations = [], [max(2.2, len(s["line"]) / 13) for s in story["scenes"]]
+        art.illustrate(story, genre_of(story), work)
         render.render_video(story["scenes"], story["title"], durations, work / "video.mp4")
         render.sound_bed(durations, work / "bed.wav")
         command = ["ffmpeg", "-y", "-loglevel", "error", "-i", str(work / "video.mp4"), "-i", str(work / "bed.wav")]
@@ -303,6 +317,7 @@ def main() -> None:
     idea = topic["idea"] if topic else None
     brief = f"{idea}. Use this exact first line: {topic['hook']}" if topic and topic.get("hook") else idea
     story = write_story(genre, ledger["reels"], research_instagram_trends(), brief)
+    story["genre"] = genre
     OUTPUT.mkdir(exist_ok=True)
     video = OUTPUT / "reel.mp4"
     build(story, video, voiced=True)
