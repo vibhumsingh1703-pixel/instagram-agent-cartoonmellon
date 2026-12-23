@@ -25,7 +25,8 @@ def test_planned_topics_match_the_genre_and_are_used_once():
 def test_whole_story_uses_one_voice_request(tmp_path, monkeypatch):
     calls = []
 
-    def fake(text, path, model):
+    def fake(text, path, model, voice):
+        assert voice == "Charon"
         calls.append(model)
         if model == reel.TTS_MODELS[0]:
             raise RuntimeError("limit")
@@ -33,7 +34,7 @@ def test_whole_story_uses_one_voice_request(tmp_path, monkeypatch):
 
     monkeypatch.setattr(reel, "speak", fake)
     monkeypatch.setattr(reel, "find_pauses", lambda path: [4.8])
-    voices, durations = reel.narrate(["aaaa", "bbbb"], tmp_path)
+    voices, durations = reel.narrate(["aaaa", "bbbb"], tmp_path, "horror")
     assert calls == list(reel.TTS_MODELS[:2])
     assert len(voices) == 1 and durations[0] == 4.8
 

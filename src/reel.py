@@ -20,7 +20,10 @@ LEDGER = agent.ROOT / "data/reels.json"
 TOPICS = agent.ROOT / "data/topics.json"
 OUTPUT = agent.ROOT / "out"
 SEQUENCE = ("horror", "town", "science", "trending")  # mythology is paused until its deity art is accurate
-TTS_MODELS, TTS_VOICE = ("gemini-3.8-flash-tts", "gemini-3.8-flash-lite-tts", "gemini-2.5-flash-preview-tts"), "Achird"
+TTS_MODELS = ("gemini-3.8-flash-tts", "gemini-3.8-flash-lite-tts", "gemini-2.5-flash-preview-tts")
+# Narrator per reel type: Mako (extended voice library) for In this town, Algenib for facts, Charon for Hindi stories.
+VOICES = {"town": "en-us-mako", "science": "Algenib"}
+DEFAULT_VOICE = "Charon"
 TTS_STYLE = ("A deep-voiced male storyteller: energetic, dramatic and full of emotion, with suspense, "
              "wonder and punchy emphasis that follow the meaning of the line. Brisk pace, with a clear pause between lines.")
 GENRES = {
@@ -181,7 +184,7 @@ def validate(story: dict) -> dict:
     return story
 
 
-def speak(text: str, destination: Path, model: str) -> float:
+def speak(text: str, destination: Path, model: str, voice: str) -> float:
     """Voice one line with a prebuilt Gemini voice and return its length."""
     for attempt in range(6):
         response = requests.post(
@@ -191,7 +194,7 @@ def speak(text: str, destination: Path, model: str) -> float:
                   "input": [{"type": "user_input", "content": [{"type": "text", "text": text,
                                                            "annotations": [{"type": "speech_metadata", "style": TTS_STYLE}]}]}],
                   "response_format": {"type": "audio"},
-                  "generation_config": {"speech_config": [{"voice": TTS_VOICE}]}},
+                  "generation_config": {"speech_config": [{"voice": voice}]}},
             timeout=180,
         )
         if response.ok or attempt == 5 or "per day" in response.text:
@@ -231,12 +234,16 @@ def find_pauses(audio: Path) -> list[float]:
     return [(a + b) / 2 for a, b in zip(starts, ends)]
 
 
-def narrate(lines: list[str], work: Path) -> tuple[list[Path], list[float]]:
+def narrate(lines: list[str], work: Path, genre: str) -> tuple[list[Path], list[float]]:
     """Prefer Gemini TTS, then use offline eSpeak so free-tier quotas cannot block publishing."""
     voice = work / "voice.wav"
+    name = VOICES.get(genre, DEFAULT_VOICE)
     for model in TTS_MODELS:
         try:
-            total = speak("\n\n".join(lines), voice, model)
+            # the older backup model has no extended voices
+            chosen = "Puck" if name == "en-us-mako" and "2.5" in model else name
+            total = speak("\n\n".join(lines), voice, model, chosen)
+            print(f"Narrator: {chosen}")
             return [voice], scene_durations(lines, total, find_pauses(voice))
         except RuntimeError as exc:
             print(f"{model} unavailable, trying the next voice option: {exc}")
@@ -267,7 +274,7 @@ def build(story: dict, destination: Path, voiced: bool) -> None:
     with tempfile.TemporaryDirectory() as tmp:
         work = Path(tmp)
         if voiced:
-            voices, durations = narrate([s["line"] for s in story["scenes"]], work)
+            voices, durations = narrate([s["line"] for s in story["scenes"]], work, genre_of(story))
         else:
             voices, durations = [], [max(2.2, len(s["line"]) / 13) for s in story["scenes"]]
         if genre_of(story) == "town":
