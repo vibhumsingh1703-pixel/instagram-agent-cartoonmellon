@@ -29,7 +29,7 @@ TTS_STYLE = ("A deep-voiced male storyteller: energetic, dramatic and full of em
 GENRES = {
     "horror": "a family-friendly Indian village mystery with a chill ending; no gore, no death shown",
     "mythology": "a respectful retelling of a well-known Puranic or epic tale, faithful to the traditional story",
-    "town": "an 'In this town' tale, entirely in English; the first line and the title begin with 'In this town'; it is about a blocky-toy-style town with one strange rule (use block_boy and block_girl); never mention any game or brand",
+    "town": "an 'In this town' tale, entirely in English; the first line and the title begin with 'In this town'; it is about a snowy little town with one strange rule, told by a boy or girl who lives there; never mention blocks, plastic, toys, any game or brand",
     "science": "a surprising science fact told as a mini story; use only well-established textbook science and no health advice",
     "trending": "a light everyday what-if or relatable comedy inspired by a current harmless trend; no news, politics or real people",
 }
@@ -117,6 +117,21 @@ def next_topic(reels: list[dict], today: str, genre: str) -> dict | None:
     return next((t for t in topics if t["genre"] == genre and t["idea"] not in used and t["until"] >= today), None)
 
 
+def scene_fields(genre: str) -> str:
+    """What the drawing code needs for every scene."""
+    if genre == "town":
+        return ("For every scene also return: stage (" + ", ".join(toy3d.STAGES) + "; use at least two); shot ("
+                + ", ".join(toy3d.SHOTS) + "; never the same twice in a row, and the first is close); people (1-2 of "
+                + ", ".join(toy3d.CAST) + "; hero is the narrator and comes first; include friend, adult or elder "
+                "whenever the story involves someone else, so most scenes show two people); mood ("
+                + ", ".join(toy3d.MOODS) + "); action (" + ", ".join(toy3d.ACTIONS) + "). ")
+    return ("For every scene also return: caption (the same line written in Roman letters, Hinglish); shot, one of "
+            f"{', '.join(noir.SHOTS)} (a close view that shows what the line says; use at least four different shots and "
+            f"never the same one twice in a row); who (for face shots: {', '.join(noir.PEOPLE)}); time ({' or '.join(noir.TIMES)}); "
+            f"plate ({', '.join(noir.PLATES)}; only when food matters); figure (true if a shadow stands outside a window). "
+            "Write a story these shots can show: homes, food, windows, doors, lamps, hands, phones, clocks, moon or Earth. ")
+
+
 def write_story(genre: str, reels: list[dict], trends: str | None, idea: str | None = None) -> dict:
     best = sorted(reels, key=lambda r: r.get("score", 0), reverse=True)[:3]
     language = "simple English only, with no Hindi" if genre == "town" else "Hindi (Devanagari)"
@@ -131,14 +146,7 @@ def write_story(genre: str, reels: list[dict], trends: str | None, idea: str | N
         "model does not know names: in every visual describe each character's body in full, and give deities their "
         "traditional iconography every time (Ganesha: a child's body with an elephant head, long trunk, big ears and one "
         "broken tusk; Hanuman: a monkey face and tail; Shiva: third eye, crescent moon, snake, trident). "
-        "For every scene also return: caption (the same line written in Roman letters, Hinglish); shot, one of "
-        f"{', '.join(noir.SHOTS)} (a close view that shows what the line says; use at least four different shots and "
-        f"never the same one twice in a row); who (for face shots: {', '.join(noir.PEOPLE)}); time ({' or '.join(noir.TIMES)}); "
-        f"plate ({', '.join(noir.PLATES)}; only when food matters); figure (true if a shadow stands outside a window). "
-        "Write a story these shots can show: homes, food, windows, doors, lamps, hands, phones, clocks, moon or Earth. "
-        "If this is an In this town story, every scene must instead return: stage (" + ", ".join(toy3d.STAGES) + "); "
-        "shot (" + ", ".join(toy3d.SHOTS) + "; vary it every scene); people (1-2 of " + ", ".join(toy3d.CAST) + "; "
-        "the narrator is hero and comes first); mood (" + ", ".join(toy3d.MOODS) + "); action (" + ", ".join(toy3d.ACTIONS) + "). "
+        + scene_fields(genre) +
         "Follow Instagram monetization and recommendation rules: no engagement bait (never ask to comment a word, like, "
         "share, tag or follow), no clickbait, gore, self-harm, hate, sexual content, real people, medical or financial "
         "claims. Make the plot, setting and twist clearly different from earlier ones. Total spoken text under 480 characters. Do not repeat these titles: "
