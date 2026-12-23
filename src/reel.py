@@ -75,7 +75,7 @@ def _insight_values(payload: dict) -> dict:
 
 def refresh_scores(ledger: dict) -> None:
     """Refresh public engagement and available Reel Insights for recent posts."""
-    for entry in ledger["reels"][-20:]:
+    for entry in [r for r in ledger["reels"][-20:] if r.get("media_id")]:
         try:
             data = agent.meta_request("GET", entry["media_id"], params={"fields": "like_count,comments_count"})
             entry["likes"] = data.get("like_count", 0)
