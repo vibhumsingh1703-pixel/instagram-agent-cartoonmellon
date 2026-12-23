@@ -13,7 +13,7 @@ from pathlib import Path
 
 import requests
 
-from src import agent, art, noir, render
+from src import agent, noir, render, toy3d
 from src.trend_research import research_instagram_trends
 
 LEDGER = agent.ROOT / "data/reels.json"
@@ -136,6 +136,9 @@ def write_story(genre: str, reels: list[dict], trends: str | None, idea: str | N
         f"never the same one twice in a row); who (for face shots: {', '.join(noir.PEOPLE)}); time ({' or '.join(noir.TIMES)}); "
         f"plate ({', '.join(noir.PLATES)}; only when food matters); figure (true if a shadow stands outside a window). "
         "Write a story these shots can show: homes, food, windows, doors, lamps, hands, phones, clocks, moon or Earth. "
+        "If this is an In this town story, every scene must instead return: stage (" + ", ".join(toy3d.STAGES) + "); "
+        "shot (" + ", ".join(toy3d.SHOTS) + "; vary it every scene); people (1-2 of " + ", ".join(toy3d.CAST) + "; "
+        "the narrator is hero and comes first); mood (" + ", ".join(toy3d.MOODS) + "); action (" + ", ".join(toy3d.ACTIONS) + "). "
         "Follow Instagram monetization and recommendation rules: no engagement bait (never ask to comment a word, like, "
         "share, tag or follow), no clickbait, gore, self-harm, hate, sexual content, real people, medical or financial "
         "claims. Make the plot, setting and twist clearly different from earlier ones. Total spoken text under 480 characters. Do not repeat these titles: "
@@ -173,11 +176,18 @@ def validate(story: dict) -> dict:
             raise ValueError("A scene has no line.")
         if scene.get("background") not in render.BACKGROUNDS:
             scene["background"] = "village_night"
-        if scene.get("shot") not in noir.SHOTS:
-            scene["shot"] = "house"
         for key, allowed in (("who", noir.PEOPLE), ("time", noir.TIMES), ("plate", noir.PLATES)):
             if scene.get(key) not in allowed:
                 scene.pop(key, None)
+        if story.get("genre") == "town" or "stage" in scene:
+            for key, allowed in (("stage", toy3d.STAGES), ("mood", toy3d.MOODS), ("action", toy3d.ACTIONS)):
+                if scene.get(key) not in allowed:
+                    scene[key] = allowed[0]
+            scene["people"] = [c for c in scene.get("people", []) if c in toy3d.CAST][:2] or ["hero"]
+            if story.get("genre") == "town" and scene.get("shot") not in toy3d.SHOTS:
+                scene["shot"] = "medium"
+        if "stage" not in scene and scene.get("shot") not in noir.SHOTS:
+            scene["shot"] = "house"
         scene["characters"] = [c for c in scene.get("characters", []) if c in render.CHARACTERS][:2] or ["man"]
     if sum(len(s["line"]) for s in scenes) > 700:
         raise ValueError("Story is too long.")
@@ -278,8 +288,7 @@ def build(story: dict, destination: Path, voiced: bool) -> None:
         else:
             voices, durations = [], [max(2.2, len(s["line"]) / 13) for s in story["scenes"]]
         if genre_of(story) == "town":
-            art.illustrate(story, "town", work)
-            render.render_video(story["scenes"], story["title"], durations, work / "video.mp4")
+            toy3d.render_video(story["scenes"], story["title"], durations, work / "video.mp4")
         else:  # every other story uses the flat 2D night style
             noir.render_video(story["scenes"], story["title"], durations, work / "video.mp4", story.get("number", 1))
         render.sound_bed(durations, work / "bed.wav")

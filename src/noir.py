@@ -23,9 +23,13 @@ SKIN, SKIN_DARK, SILHOUETTE = (146, 92, 64), (110, 66, 46), (7, 9, 16)
 class Canvas:
     """Draws in 1080x1920 coordinates on a supersampled image."""
 
-    def __init__(self, top, bottom):
+    def __init__(self, top=None, bottom=None):
         self.k = PAD * SS
         size = (round(W * self.k), round(H * self.k))
+        if top is None:  # a transparent layer for a moving part
+            self.img = Image.new("RGBA", size, (0, 0, 0, 0))
+            self.d = ImageDraw.Draw(self.img, "RGBA")
+            return
         column = Image.new("RGB", (1, 256))
         for y in range(256):
             column.putpixel((0, y), tuple(int(a + (b - a) * y / 255) for a, b in zip(top, bottom)))
@@ -137,9 +141,6 @@ def face(c, who):
         ex = cx + side * 88
         c.arc(ex, cy - 6, 66, 42, 200, 340, (52, 32, 26), 12)
         c.ellipse(ex, cy + 6, 44, 23, (228, 220, 208))
-        c.ellipse(ex, cy + 6, 21, 21, (50, 28, 20))
-        c.ellipse(ex, cy + 6, 10, 10, (8, 5, 5))
-        c.ellipse(ex + 7, cy - 1, 5, 5, (255, 244, 222))
         c.arc(ex, cy + 2, 46, 28, 195, 345, (60, 36, 28), 9)
         c.arc(ex, cy + 14, 50, 30, 30, 150, SKIN_DARK, 6)
         if who == "grandma":
@@ -154,25 +155,125 @@ def face(c, who):
         c.arc(cx, cy + 186, 88, 48, 200, 340, hair, 22)
 
 
-def scene_art(scene: dict) -> Image.Image:
-    shot, when, who = scene["shot"], scene.get("time", "night"), scene.get("who", "grandma")
-    night = when == "night"
+class Layer:
+    def __init__(self, draw, motion=None, clip=None):
+        canvas = Canvas()
+        draw(canvas)
+        full = canvas.done()
+        box = full.getbbox() or (0, 0, 1, 1)
+        self.sprite, self.origin = full.crop(box), box[:2]
+        self.motion = motion or (lambda t, p: {})
+        self.clip = tuple(round(v * PAD) for v in clip) if clip else None
+
+    def paste(self, frame: Image.Image, t: float, p: float):
+        """Apply this moment's move (in 1080x1920 units) and lay the part on the frame."""
+        m = self.motion(t, p)
+        if not m.get("show", True):
+            return
+        sx, sy, angle = m.get("sx", 1.0), m.get("sy", 1.0), math.radians(m.get("angle", 0.0))
+        dx, dy = m.get("dx", 0.0) * PAD, m.get("dy", 0.0) * PAD
+        ox, oy = self.origin
+        w, h = self.sprite.size
+        px, py = m.get("pivot", ((ox + w / 2) / PAD, (oy + h / 2) / PAD))
+        px, py = px * PAD, py * PAD
+        c, s = math.cos(angle), math.sin(angle)
+
+        def forward(x, y):
+            x, y = (x - px) * sx, (y - py) * sy
+            return px + x * c - y * s + dx, py + x * s + y * c + dy
+
+        xs, ys = zip(*(forward(x, y) for x, y in ((ox, oy), (ox + w, oy), (ox, oy + h), (ox + w, oy + h))))
+        left, top, right, bottom = math.floor(min(xs)), math.floor(min(ys)), math.ceil(max(xs)), math.ceil(max(ys))
+        if right - left < 1 or bottom - top < 1 or sx <= 0 or sy <= 0:
+            return
+        x0, y0 = left - dx - px, top - dy - py
+        coefficients = (c / sx, s / sx, (c * x0 + s * y0) / sx + px - ox,
+                        -s / sy, c / sy, (-s * x0 + c * y0) / sy + py - oy)
+        moved = self.sprite.transform((right - left, bottom - top), Image.AFFINE, coefficients, Image.BICUBIC)
+        if self.clip:
+            cl, ct, cr, cb = self.clip
+            inside = (max(left, cl), max(top, ct), min(right, cr), min(bottom, cb))
+            if inside[2] <= inside[0] or inside[3] <= inside[1]:
+                return
+            moved = moved.crop((inside[0] - left, inside[1] - top, inside[2] - left, inside[3] - top))
+            left, top = inside[0], inside[1]
+        frame.paste(moved, (left, top), moved)
+
+
+def arrive(start, seconds, distance, axis="dx"):
+    """Ease in from `distance` away, after a small pull back the other way."""
+    def motion(t, p):
+        k = render.ease((t - start) / seconds)
+        back = math.sin(math.pi * min(1.0, max(0.0, t / max(start, 0.01)))) * -0.04 * distance if t < start else 0.0
+        settle = math.sin((t - start - seconds) * 16) * math.exp(-(t - start - seconds) * 5) * distance * 0.025 \
+            if t > start + seconds else 0.0
+        return {axis: distance * (1 - k) - back + settle}
+    return motion
+
+
+def sway(pivot, degrees, speed, phase=0.0):
+    return lambda t, p: {"pivot": pivot, "angle": math.sin(t * speed + phase) * degrees}
+
+
+def bob(amount, speed, phase=0.0):
+    return lambda t, p: {"dy": math.sin(t * speed + phase) * amount}
+
+
+def flame(pivot):
+    return lambda t, p: {"pivot": pivot, "sx": 1 + 0.07 * math.sin(t * 13), "sy": 1 + 0.12 * math.sin(t * 9) +
+                         0.05 * math.sin(t * 23), "angle": math.sin(t * 7) * 3}
+
+
+def blinking(t: float) -> bool:
+    return (t + 0.9) % 3.0 < 0.14
+
+
+def face_parts(who):
+    """The head breathes, the eyes glance around and blink."""
+    breathe = bob(9, 2.1)
+    lids = lambda c: [c.ellipse(540 + side * 88, 766, 48, 27, SKIN) or
+                      c.line([(540 + side * 88 - 44, 770), (540 + side * 88 + 44, 770)], (60, 36, 28), 9)
+                      for side in (-1, 1)]
+
+    def pupils(c):
+        for side in (-1, 1):
+            ex = 540 + side * 88
+            c.ellipse(ex, 766, 21, 21, (50, 28, 20))
+            c.ellipse(ex, 766, 10, 10, (8, 5, 5))
+            c.ellipse(ex + 7, 759, 5, 5, (255, 244, 222))
+
+    def glance(t, p):
+        look = -1 if 0.9 < t % 4.2 < 1.7 else (1 if 2.4 < t % 4.2 < 3.1 else 0)
+        return {"dx": look * 11, "dy": math.sin(t * 2.1) * 9}
+
+    return [Layer(lambda c: face(c, who), breathe), Layer(pupils, glance),
+            Layer(lids, lambda t, p: {"show": blinking(t), "dy": math.sin(t * 2.1) * 9})]
+
+
+def scene_layers(scene: dict) -> tuple[Image.Image, list[Layer]]:
+    """A still background plus the parts that move on top of it."""
+    shot, night, who = scene["shot"], scene.get("time", "night") == "night", scene.get("who", "grandma")
+    parts: list[Layer] = []
     if shot == "house":
         c = Canvas((10, 14, 34), (26, 34, 62))
         c.glow(250, 300, 190, (130, 140, 175), 100)
         c.ellipse(250, 300, 74, 74, (188, 194, 208))
-        tree(c, 930, 1430, 1.35, SILHOUETTE)
-        c.rect(130, 800, 780, 1430, (66, 60, 66))
-        c.rect(105, 750, 805, 815, (46, 42, 50), 8)
-        c.glow(345, 1040, 330, (214, 134, 62), 150)
-        c.rect(200, 915, 490, 1175, (240, 178, 92))
+        parts.append(Layer(lambda l: tree(l, 930, 1430, 1.35, SILHOUETTE), sway((930, 1430), 1.6, 1.3)))
+
+        def home(l):
+            l.rect(130, 800, 780, 1430, (66, 60, 66))
+            l.rect(105, 750, 805, 815, (46, 42, 50), 8)
+            l.glow(345, 1040, 330, (214, 134, 62), 150)
+            l.rect(200, 915, 490, 1175, (240, 178, 92))
+            l.rect(570, 1070, 710, 1430, (22, 18, 16))
+            l.rect(0, 1425, 1080, 1920, (8, 10, 20))
+        parts.append(Layer(home))
         for i, x in enumerate((235, 305, 372, 440)):
-            c.ellipse(x, 1055 + i % 2 * 14, 24, 26, (34, 18, 12))
-            c.rect(x - 32, 1076 + i % 2 * 14, x + 32, 1175, (34, 18, 12), 28)
-        for x in (272, 345, 418):
-            c.line([(x, 915), (x, 1175)], (46, 28, 20), 9)
-        c.rect(570, 1070, 710, 1430, (22, 18, 16))
-        c.rect(0, 1425, 1080, 1920, (8, 10, 20))
+            y = 1055 + i % 2 * 14
+            parts.append(Layer(lambda l, x=x, y=y: (l.ellipse(x, y, 24, 26, (34, 18, 12)),
+                                                    l.rect(x - 32, y + 21, x + 32, 1200, (34, 18, 12), 28)),
+                               bob(7, 2.6, i * 1.7), clip=(200, 915, 490, 1175)))
+        parts.append(Layer(lambda l: [l.line([(x, 915), (x, 1175)], (46, 28, 20), 9) for x in (272, 345, 418)]))
     elif shot == "window":
         c = Canvas((30, 24, 22), (16, 14, 16))
         c.glow(540, 700, 760, (96, 86, 80), 110 if night else 170)
@@ -180,96 +281,124 @@ def scene_art(scene: dict) -> Image.Image:
         sky = Canvas((18, 28, 62), (70, 96, 142)) if night else Canvas((120, 138, 156), (196, 204, 212))
         if night:
             sky.ellipse(380, 440, 46, 46, (186, 200, 224))
-        tree(sky, 800, 1150, 1.0, SILHOUETTE if night else (42, 50, 60))
-        if scene.get("figure"):
-            sky.ellipse(520, 800, 120, 145, SILHOUETTE)
-            sky.rect(330, 920, 710, 1300, SILHOUETTE, 160)
         box = tuple(round(v * c.k) for v in (172, 292, 908, 1148))
         c.img.paste(sky.img.crop(box), box[:2])
         c.d = ImageDraw.Draw(c.img, "RGBA")
-        for x in range(245, 900, 92):
-            c.line([(x, 290), (x, 1150)], (18, 16, 20), 13)
-        for y in (560, 840):
-            c.line([(172, y), (908, y)], (18, 16, 20), 11)
-        c.rect(95, 1150, 985, 1215, (86, 78, 74), 8)
+        inside = (172, 292, 908, 1148)
+        parts.append(Layer(lambda l: tree(l, 800, 1150, 1.0, SILHOUETTE if night else (42, 50, 60)),
+                           sway((800, 1150), 1.8, 1.5), clip=inside))
+        if scene.get("figure"):
+            parts.append(Layer(lambda l: (l.ellipse(520, 800, 120, 145, SILHOUETTE),
+                                          l.rect(330, 920, 710, 1300, SILHOUETTE, 160)),
+                               arrive(0.8, 1.6, 520, "dy"), clip=inside))
+
+        def bars(l):
+            for x in range(245, 900, 92):
+                l.line([(x, 290), (x, 1150)], (18, 16, 20), 13)
+            for y in (560, 840):
+                l.line([(172, y), (908, y)], (18, 16, 20), 11)
+            l.rect(95, 1150, 985, 1215, (86, 78, 74), 8)
+        parts.append(Layer(bars))
         if scene.get("plate", "none") != "none":
-            plate(c, 540, 1140, scene["plate"])
+            parts.append(Layer(lambda l: plate(l, 540, 1140, scene["plate"]), arrive(0.25, 0.8, -70, "dy")))
     elif shot == "face":
         c = Canvas((6, 5, 6), (20, 12, 8))
         c.glow(540, 900, 620, (104, 62, 30), 150)
-        face(c, who)
-        c.glow(540, 1420, 420, (214, 140, 56), 110)
-        c.ellipse(540, 1420, 13, 40, (255, 218, 138))
+        parts += face_parts(who)
+        parts.append(Layer(lambda l: l.glow(540, 1420, 420, (214, 140, 56), 110)))
+        parts.append(Layer(lambda l: l.ellipse(540, 1420, 13, 40, (255, 218, 138)), flame((540, 1460))))
     elif shot == "tawa":
         c = Canvas((18, 12, 10), (10, 8, 9))
         c.glow(540, 720, 520, (206, 82, 22), 165)
         c.ellipse(540, 720, 345, 325, (16, 13, 13))
         c.ellipse(540, 712, 318, 298, (38, 32, 30))
-        roti(c, 540, 712, 222, 214)
-        hand(c, 390, 520)
         c.ellipse(540, 1270, 320, 82, (132, 134, 140))
         c.ellipse(540, 1262, 272, 62, (168, 170, 176))
+        parts.append(Layer(lambda l: roti(l, 540, 712, 222, 214),
+                           lambda t, p: {"pivot": (540, 712), "sx": 1 + 0.035 * math.sin(t * 3),
+                                         "sy": 1 + 0.035 * math.sin(t * 3), "angle": t * 7}))
+        parts.append(Layer(lambda l: hand(l, 390, 520),
+                           lambda t, p: {"dx": math.sin(t * 2.6) * 46, "dy": abs(math.sin(t * 2.6)) * 40}))
         if scene.get("plate") == "roti":
-            roti(c, 540, 1250, 236, 56)
+            parts.append(Layer(lambda l: roti(l, 540, 1250, 236, 56), arrive(0.4, 0.7, -200, "dy")))
     elif shot == "hands":
         c = Canvas((6, 8, 18), (18, 10, 12))
         c.ellipse(700, 850, 470, 470, (28, 40, 68, 190))
         c.poly([(0, 1090), (1080, 990), (1080, 1920), (0, 1920)], (70, 30, 34, 225))
-        hand(c, 690, 975, facing=-1, bangles=False)
-        hand(c, 430, 940)
+        parts.append(Layer(lambda l: hand(l, 690, 975, facing=-1, bangles=False), arrive(0.7, 0.9, 420)))
+        parts.append(Layer(lambda l: hand(l, 430, 940), lambda t, p: {"dy": math.sin(t * 19) * (4 if t > 1.6 else 1)}))
     elif shot == "moon":
         c = Canvas((8, 14, 24), (6, 8, 16))
         c.glow(540, 860, 720, (100, 122, 150), 140)
-        c.ellipse(540, 860, 450, 450, (178, 180, 190))
-        c.ellipse(470, 770, 270, 215, (190, 194, 206))
-        rng = random.Random(2)
-        for _ in range(34):
-            a, r = rng.uniform(0, 2 * math.pi), rng.uniform(0.2, 0.9) * 420
-            c.ellipse(540 + math.cos(a) * r, 860 + math.sin(a) * r, rng.uniform(12, 44), rng.uniform(10, 30),
-                      (168, 140, 120, 150))
-        for x, y, r in ((70, 760, 90), (110, 900, 70), (60, 1010, 105)):
-            c.ellipse(x, y, r, r, SILHOUETTE)
+
+        def disc(l):
+            l.ellipse(540, 860, 450, 450, (178, 180, 190))
+            l.ellipse(470, 770, 270, 215, (190, 194, 206))
+            rng = random.Random(2)
+            for _ in range(34):
+                a, r = rng.uniform(0, 2 * math.pi), rng.uniform(0.2, 0.9) * 420
+                l.ellipse(540 + math.cos(a) * r, 860 + math.sin(a) * r, rng.uniform(12, 44), rng.uniform(10, 30),
+                          (168, 140, 120, 150))
+        parts.append(Layer(disc, lambda t, p: {"dy": -70 * render.ease(p)}))
+        parts.append(Layer(lambda l: [l.ellipse(x, y, r, r, SILHOUETTE)
+                                      for x, y, r in ((-20, 760, 90), (20, 900, 70), (-30, 1010, 105))],
+                           lambda t, p: {"dx": 110 * render.ease(p)}))
     elif shot == "eyes":
         c = Canvas((14, 11, 10), (22, 27, 36))
         c.rect(0, 320, 1080, 420, (34, 24, 16))
         c.rect(0, 420, 1080, 1010, (3, 3, 6))
         c.ellipse(540, 880, 290, 110, (10, 10, 15))
-        for x in (430, 650):
-            c.glow(x, 730, 70, (170, 176, 190), 140)
-            c.ellipse(x, 730, 34, 20, (236, 238, 232))
-            c.ellipse(x, 730, 10, 10, (8, 8, 10))
+
+        def pair(l):
+            for x in (430, 650):
+                l.glow(x, 730, 70, (170, 176, 190), 140)
+                l.ellipse(x, 730, 34, 20, (236, 238, 232))
+                l.ellipse(x, 730, 10, 10, (8, 8, 10))
+        parts.append(Layer(pair, lambda t, p: {"pivot": (540, 730), "sy": 0.02 if t < 0.6 or blinking(t) else
+                                               min(1.0, (t - 0.6) * 5), "sx": 1 + 0.18 * render.ease(p),
+                                               "dy": math.sin(t * 1.6) * 8}))
         if scene.get("plate", "roti") != "none":
-            plate(c, 540, 1190, scene.get("plate", "roti"))
+            parts.append(Layer(lambda l: plate(l, 540, 1190, scene.get("plate", "roti")),
+                               lambda t, p: {"dy": -110 * render.ease((p - 0.55) / 0.45)}))
     elif shot == "door":
         c = Canvas((14, 12, 14), (8, 8, 10))
         c.rect(250, 330, 830, 1440, (60, 38, 24), 10)
         c.rect(290, 370, 790, 1440, (16, 24, 48))
         c.glow(540, 780, 330, (80, 104, 160), 150)
-        c.ellipse(560, 780, 100, 122, SILHOUETTE)
-        c.poly([(400, 1440), (440, 930), (680, 930), (720, 1440)], SILHOUETTE)
-        for x in (520, 600):
-            c.ellipse(x, 776, 12, 8, (238, 240, 234))
-        c.poly([(290, 370), (430, 440), (430, 1390), (290, 1440)], (84, 52, 30))
-        c.ellipse(400, 920, 13, 13, (206, 164, 80))
         c.poly([(290, 1440), (790, 1440), (1000, 1920), (80, 1920)], (44, 34, 28))
+
+        def stranger(l):
+            l.ellipse(560, 780, 100, 122, SILHOUETTE)
+            l.poly([(400, 1440), (440, 930), (680, 930), (720, 1440)], SILHOUETTE)
+            for x in (520, 600):
+                l.ellipse(x, 776, 12, 8, (238, 240, 234))
+        parts.append(Layer(stranger, lambda t, p: {"pivot": (560, 1440), "sx": 1 + 0.1 * render.ease(p),
+                                                   "sy": 1 + 0.1 * render.ease(p)}))
+        parts.append(Layer(lambda l: (l.rect(290, 370, 790, 1440, (84, 52, 30)),
+                                      l.ellipse(730, 920, 16, 16, (206, 164, 80))),
+                           lambda t, p: {"pivot": (290, 900), "sx": 1 - 0.74 * render.ease((t - 0.35) / 1.5)}))
     elif shot == "lamp":
         c = Canvas((8, 7, 9), (20, 13, 9))
         c.glow(540, 800, 640, (190, 108, 36), 175)
-        c.ellipse(540, 790, 42, 118, (255, 190, 80))
-        c.ellipse(540, 830, 22, 70, (255, 240, 190))
-        c.poly([(290, 930), (790, 930), (690, 1060), (390, 1060)], (132, 66, 34))
-        c.ellipse(540, 930, 250, 44, (164, 88, 44))
         c.rect(0, 1085, 1080, 1920, (24, 16, 14))
+        parts.append(Layer(lambda l: (l.ellipse(540, 790, 42, 118, (255, 190, 80)),
+                                      l.ellipse(540, 830, 22, 70, (255, 240, 190))), flame((540, 915))))
+        parts.append(Layer(lambda l: (l.poly([(290, 930), (790, 930), (690, 1060), (390, 1060)], (132, 66, 34)),
+                                      l.ellipse(540, 930, 250, 44, (164, 88, 44)))))
     elif shot == "phone":
         c = Canvas((7, 8, 14), (14, 12, 16))
         c.glow(540, 820, 620, (60, 104, 170), 150)
-        c.rect(330, 400, 750, 1260, (20, 20, 26), 60)
-        c.rect(356, 450, 724, 1200, (38, 60, 100), 36)
+        buzz = lambda t, p: {"dx": math.sin(t * 60) * 9 if t < 0.7 else 0.0, "dy": math.sin(t * 1.8) * 8}
+        parts.append(Layer(lambda l: (l.rect(330, 400, 750, 1260, (20, 20, 26), 60),
+                                      l.rect(356, 450, 724, 1200, (38, 60, 100), 36)), buzz))
         for i in range(19):
             h = 30 + abs(math.sin(i * 1.7)) * 190
-            c.rect(385 + i * 17, 820 - h / 2, 395 + i * 17, 820 + h / 2, (224, 232, 250), 5)
-        c.ellipse(540, 1080, 56, 56, (200, 66, 60))
-        hand(c, 330, 1180, bangles=False)
+            parts.append(Layer(lambda l, i=i, h=h: l.rect(385 + i * 17, 820 - h / 2, 395 + i * 17, 820 + h / 2,
+                                                          (224, 232, 250), 5),
+                               lambda t, p, i=i: {**buzz(t, p), "sy": 0.25 + 0.75 * abs(math.sin(t * 7 + i * 0.9))}))
+        parts.append(Layer(lambda l: l.ellipse(540, 1080, 56, 56, (200, 66, 60)),
+                           lambda t, p: {**buzz(t, p), "sx": 1 + 0.12 * math.sin(t * 6), "sy": 1 + 0.12 * math.sin(t * 6)}))
+        parts.append(Layer(lambda l: hand(l, 330, 1180, bangles=False), arrive(0.2, 0.7, -360)))
     elif shot == "clock":
         c = Canvas((10, 9, 12), (18, 13, 10))
         c.glow(540, 820, 620, (150, 112, 62), 140)
@@ -279,9 +408,11 @@ def scene_art(scene: dict) -> Image.Image:
             a = i * math.pi / 6
             c.line([(540 + math.sin(a) * 240, 820 - math.cos(a) * 240),
                     (540 + math.sin(a) * 276, 820 - math.cos(a) * 276)], (40, 30, 26), 12)
-        c.line([(540, 820), (528, 590)], (30, 22, 20), 20)
-        c.line([(540, 820), (398, 735)], (30, 22, 20), 26)
-        c.ellipse(540, 820, 24, 24, (150, 46, 40))
+        parts.append(Layer(lambda l: l.line([(540, 820), (540, 580)], (30, 22, 20), 20),
+                           lambda t, p: {"pivot": (540, 820), "angle": int(t * 2) * 30 + render.ease((t * 2 % 1) * 3) * 30}))
+        parts.append(Layer(lambda l: l.line([(540, 820), (398, 735)], (30, 22, 20), 26),
+                           lambda t, p: {"pivot": (540, 820), "angle": t * 5}))
+        parts.append(Layer(lambda l: l.ellipse(540, 820, 24, 24, (150, 46, 40))))
     else:  # earth
         c = Canvas((5, 7, 18), (8, 9, 20))
         rng = random.Random(5)
@@ -289,11 +420,26 @@ def scene_art(scene: dict) -> Image.Image:
             c.ellipse(rng.randrange(1080), rng.randrange(1920), 3, 3, (210, 214, 232, 160))
         c.glow(540, 860, 560, (52, 100, 180), 140)
         c.ellipse(540, 860, 320, 320, (44, 92, 160))
-        for x, y, rx, ry in ((450, 760, 130, 85), (610, 920, 100, 150), (690, 720, 60, 44), (400, 1000, 70, 46)):
-            c.ellipse(x, y, rx, ry, (72, 132, 92))
-        c.arc(540, 860, 470, 180, 0, 360, (206, 190, 150, 150), 5)
-        c.ellipse(1000, 895, 34, 34, (222, 214, 190))
-    return c.done()
+        for i, (x, y, rx, ry) in enumerate(((450, 760, 130, 85), (610, 920, 100, 150), (690, 720, 60, 44),
+                                            (400, 1000, 70, 46))):
+            parts.append(Layer(lambda l, x=x, y=y, rx=rx, ry=ry: l.ellipse(x, y, rx, ry, (72, 132, 92)),
+                               lambda t, p: {"dx": math.sin(t * 0.8) * 34}, clip=(250, 570, 830, 1150)))
+        parts.append(Layer(lambda l: l.arc(540, 860, 470, 180, 0, 360, (206, 190, 150, 150), 5)))
+        parts.append(Layer(lambda l: l.ellipse(540, 860, 34, 34, (222, 214, 190)),
+                           lambda t, p: {"dx": math.cos(t * 1.4) * 470, "dy": math.sin(t * 1.4) * 180}))
+    return c.done(), parts
+
+
+def compose(base: Image.Image, parts: list[Layer], t: float, p: float) -> Image.Image:
+    frame = base.copy()
+    for part in parts:
+        part.paste(frame, t, p)
+    return frame
+
+
+def scene_art(scene: dict) -> Image.Image:
+    """One finished moment of a scene."""
+    return compose(*scene_layers(scene), 2.0, 0.6)
 
 
 def overlays() -> tuple[Image.Image, Image.Image]:
@@ -340,7 +486,7 @@ def render_video(scenes: list[dict], title: str, durations: list[float], destina
                              "-s", f"{W}x{H}", "-r", str(FPS), "-i", "-", "-c:v", "libx264", "-preset", "veryfast",
                              "-crf", "20", "-pix_fmt", "yuv420p", str(destination)], stdin=subprocess.PIPE)
     for index, (scene, seconds) in enumerate(zip(scenes, durations)):
-        art = scene_art(scene)
+        base, parts = scene_layers(scene)
         shade = ImageChops.multiply(vignette, grain)
         words = (scene.get("caption") or scene["line"]).split()
         chunks = [" ".join(words[i:i + 3]) for i in range(0, len(words), 3)]
@@ -352,6 +498,7 @@ def render_video(scenes: list[dict], title: str, durations: list[float], destina
             t = n / FPS
             progress = render.ease(n / frames)
             zoom = 1.11 - 0.09 * progress if index % 2 else 1.02 + 0.09 * progress
+            art = compose(base, parts, t, n / frames)
             cw, ch = art.width / zoom, art.height / zoom
             left, top = (art.width - cw) / 2, (art.height - ch) * 0.46
             img = art.resize((W, H), Image.BILINEAR, box=(left, top, left + cw, top + ch))
