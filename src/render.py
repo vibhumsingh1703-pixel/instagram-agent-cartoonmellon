@@ -345,7 +345,7 @@ def render_video(scenes: list[dict], title: str, durations: list[float], destina
         name = scene["background"]
         accent = {"village_night": (255, 82, 72), "heaven": (150, 232, 190)}.get(name, (255, 214, 40))
         front = None
-        if name == "heaven":
+        if name == "heaven" and not picture:
             front = Image.new("RGBA", (W, H))
             fd = ImageDraw.Draw(front)
             for cx, cy, r in ((90, 1640, 170), (990, 1640, 170), (540, 1720, 190)):

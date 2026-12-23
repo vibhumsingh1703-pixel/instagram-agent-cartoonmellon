@@ -22,8 +22,8 @@ STYLES = {
 
 
 def prompt_for(scene: dict, look: str, genre: str) -> str:
-    return (f"{STYLES.get(genre, STYLES['trending'])}. {scene.get('visual') or scene['line']}. "
-            f"Characters: {look}. Main subject centred with space at the sides, no text, no letters, "
+    return (f"{scene.get('visual') or scene['line']}. {STYLES.get(genre, STYLES['trending'])}. "
+            f"Character notes: {look}. Main subject centred with space at the sides, no text, no letters, "
             "no logos, no watermark.")[:2000]
 
 
