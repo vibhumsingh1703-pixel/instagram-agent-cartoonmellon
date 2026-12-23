@@ -18,7 +18,7 @@ STYLES = {
     "mythology": ("cinematic stylised 3D animated film still, expressive oversized eyes, detailed skin and woven fabric, "
             "Indian village, warm oil-lamp key light against deep blue moonlight, dramatic shadows, shallow depth of field"),
     "town": ("soft-lit 3D render of original matte toy people with cube heads, simple black dot eyes, small drawn mouth, "
-             "block arms and legs, knitted pom-pom hats and scarves, snowy low-poly town with pine trees, pastel sky, "
+             "rounded cuboid arms with mitten hands, knitted pom-pom hats and scarves, snowy low-poly town with pine trees, pastel sky, "
              "bright clean colours, close cinematic camera"),
     "science": ("minimal flat 2D night-time storybook art, very dark background, one warm-lit subject, simple shapes, "
                 "soft grain and vignette, lots of empty space"),
@@ -47,19 +47,31 @@ def illustrate(story: dict, genre: str, work: Path) -> None:
     if not (account and token):
         print("::warning::AI art is off: add CLOUDFLARE_ACCOUNT_ID and CLOUDFLARE_API_TOKEN.")
         return
-    paths = []
-    try:
-        for i, scene in enumerate(story["scenes"]):
-            response = requests.post(
-                f"https://api.cloudflare.com/client/v4/accounts/{account}/ai/run/{MODEL}",
-                headers={"Authorization": f"Bearer {token}"},
-                json={"prompt": prompt_for(scene, story.get("look", ""), genre), "steps": 6}, timeout=180)
-            response.raise_for_status()
-            paths.append(work / f"art{i}.png")
-            vertical(base64.b64decode(response.json()["result"]["image"]), paths[-1])
-    except (requests.RequestException, KeyError, ValueError, OSError) as exc:
-        print(f"::warning::AI art failed, using drawn art: {type(exc).__name__}: {str(exc)[:200]}")
+    url = f"https://api.cloudflare.com/client/v4/accounts/{account}/ai/run/{MODEL}"
+    paths: list[Path | None] = []
+    for i, scene in enumerate(story["scenes"]):
+        # The service sometimes refuses a description, so the second try is a gentle one.
+        gentle = f"A calm, friendly, fully clothed storybook moment in a quiet village. {STYLES.get(genre, STYLES['trending'])}. No text."
+        paths.append(None)
+        for prompt in (prompt_for(scene, story.get("look", ""), genre), gentle):
+            try:
+                response = requests.post(url, headers={"Authorization": f"Bearer {token}"},
+                                         json={"prompt": prompt, "steps": 6}, timeout=180)
+                if not response.ok:
+                    print(f"::warning::AI art scene {i + 1}: HTTP {response.status_code} {response.text[:200]}")
+                    continue
+                path = work / f"art{i}.png"
+                vertical(base64.b64decode(response.json()["result"]["image"]), path)
+                paths[-1] = path
+                break
+            except (requests.RequestException, KeyError, ValueError, OSError) as exc:
+                print(f"::warning::AI art scene {i + 1}: {type(exc).__name__}")
+    good = [p for p in paths if p]
+    if len(good) < len(paths) / 2:
+        print("::warning::Too few AI pictures, using drawn art.")
         return
+    previous = good[0]
     for scene, path in zip(story["scenes"], paths):
-        scene["image"], scene["style"] = str(path), genre
-    print(f"AI art: {len(paths)} pictures")
+        previous = path or previous
+        scene["image"], scene["style"] = str(previous), genre
+    print(f"AI art: {len(good)} of {len(paths)} pictures")
