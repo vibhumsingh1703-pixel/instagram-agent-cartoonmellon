@@ -28,9 +28,9 @@ def test_hooks_come_from_reels_only():
 def test_unavailable_sources_never_stop_a_reel():
     class Refused:
         def get(self, url, **kwargs):
+            if "news" in url:
+                raise viral_research.requests.ConnectionError()
             return Reply(False)
 
-        post = get
-
     assert viral_research.instagram_hooks("u", "town", Refused()) == []
-    assert viral_research.web_notes("town", Refused()) == ""
+    assert viral_research.news_notes(Refused()) == []

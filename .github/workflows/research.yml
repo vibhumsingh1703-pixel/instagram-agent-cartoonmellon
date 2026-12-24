@@ -16,7 +16,6 @@ jobs:
       - run: pip install -r requirements.txt
       - name: Show what today's research finds
         env:
-          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           INSTAGRAM_ACCESS_TOKEN: ${{ secrets.INSTAGRAM_ACCESS_TOKEN }}
           INSTAGRAM_USERNAME: "cartoonmellon"
         run: |
