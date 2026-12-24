@@ -13,7 +13,7 @@ from pathlib import Path
 
 import requests
 
-from src import agent, noir, render, stage2d, toy3d
+from src import agent, noir, render, stage2d, toy3d, viral_research
 from src.trend_research import research_instagram_trends
 
 LEDGER = agent.ROOT / "data/reels.json"
@@ -401,7 +401,8 @@ def main() -> None:
     topic = next_topic(ledger["reels"], now.date().isoformat(), genre)
     idea = topic["idea"] if topic else None
     brief = f"{idea}. Use this exact first line: {topic['hook']}" if topic and topic.get("hook") else idea
-    story = write_story(genre, ledger["reels"], research_instagram_trends(), brief)
+    trends = (research_instagram_trends() or "") + viral_research.research(user_id, genre)
+    story = write_story(genre, ledger["reels"], trends or None, brief)
     story["genre"], story["number"] = genre, len(ledger["reels"]) + 1
     for scene in story["scenes"]:  # the run log shows what each line was drawn as
         print(json.dumps({k: v for k, v in scene.items() if k not in ("characters", "background")}, ensure_ascii=False))

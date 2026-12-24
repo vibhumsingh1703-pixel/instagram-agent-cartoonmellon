@@ -1,0 +1,23 @@
+name: Check viral research
+# Manual check only. Every reel run does this research by itself.
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  research:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install -r requirements.txt
+      - name: Show what today's research finds
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          INSTAGRAM_ACCESS_TOKEN: ${{ secrets.INSTAGRAM_ACCESS_TOKEN }}
+          INSTAGRAM_USERNAME: "cartoonmellon"
+        run: |
+          python -c "from src import agent, viral_research as v; print(v.research(agent.resolve_instagram_user_id(), 'town'))"
