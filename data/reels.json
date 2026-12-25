@@ -6,8 +6,8 @@
       "idea": "साल की आखिरी रात: a village mystery on the last night of the year",
       "title": "साल की आखिरी रात का रहस्य",
       "media_id": "18379620316244660",
-      "score": 4,
-      "likes": 4,
+      "score": 3,
+      "likes": 3,
       "comments": 0
     },
     {
@@ -57,8 +57,19 @@
       "idea": "In this town, the 31st of December never ends",
       "title": "In this town, time stops",
       "media_id": "18419200228095762",
+      "score": 1,
+      "published_at": "2026-12-24T19:24:00.213896+05:30",
+      "likes": 1,
+      "comments": 0
+    },
+    {
+      "slot": "2026-12-25-15:00",
+      "genre": "science",
+      "idea": "The Moon moves a few centimetres away from Earth every year",
+      "title": "चाँद की खामोश जुदाई",
+      "media_id": "18127278529986572",
       "score": 0,
-      "published_at": "2026-12-24T19:24:00.213896+05:30"
+      "published_at": "2026-12-25T14:54:00.262079+05:30"
     }
   ]
 }
