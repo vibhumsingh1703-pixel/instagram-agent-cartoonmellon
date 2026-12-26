@@ -75,6 +75,8 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: reel
-          path: out/reel.mp4
+          name: reel-and-publish-pack
+          path: |
+            out/reel.mp4
+            out/hanuman_publish_pack/
           if-no-files-found: ignore
