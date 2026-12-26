@@ -19,7 +19,7 @@ on:
         type: boolean
         default: true
       genre:
-        description: "Test runs only: horror, town, science or trending"
+        description: "Test runs only: mythology (Hindu epics and spiritual wisdom)"
         type: string
         default: ""
   push:
@@ -62,7 +62,7 @@ jobs:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           GITHUB_REF_NAME: ${{ github.ref_name }}
           SCHEDULE_CRON: ${{ github.event.schedule }}
-        run: python -m src.reel
+        run: python -m src.hindu_reel
       - name: Save a preview of a test run
         if: always() && inputs.dry_run && hashFiles('out/reel.mp4') != ''
         run: |
