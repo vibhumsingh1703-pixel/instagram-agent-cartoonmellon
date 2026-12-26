@@ -65,7 +65,9 @@ def plan(story: dict) -> dict:
         + ", ".join(EFFECTS) + "}. The first shot is an extreme close-up of a face or a story object that makes the "
         "viewer curious. Alternate close and wide shots. Heroes look strong and confident. Use a key from the list "
         "for every person who has one; describe minor people (crowds, soldiers) inside picture. Choose the right "
-        "age and exile or royal form for the moment. Follow the traditional account; no gore, no injury, no modern "
+        "age and exile or royal form for the moment. From the day Rama leaves Ayodhya until he returns (forest, "
+        "Shabari, Hanuman, Lanka war) use rama_exile and lakshmana, never a crown or royal silk, and write that "
+        "Sita in exile wears simple cloth. Follow the traditional account; no gore, no injury, no modern "
         "objects, and keep everyone modestly dressed."
     )
     result = _gemini([{"text": prompt}], 0.6)
@@ -316,9 +318,9 @@ def render_video(scenes: list[dict], title: str, durations: list[float], destina
             if index == 0 and t < 2.8:
                 _words(draw, title, 250, 80, (255, 232, 190))
             if scene.get("verse"):
-                y = 1330.0
+                y = 1270.0
                 for part in scene["verse"].split("\n"):
-                    y = _words(draw, part, y, 42, (255, 222, 150))
+                    y = _words(draw, part, y, 56, (255, 222, 150))
             else:
                 _words(draw, chunks[min(len(chunks) - 1, int(n / frames * len(chunks)))], 1430, 58, (255, 250, 240))
             proc.stdin.write(frame.tobytes())
