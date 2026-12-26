@@ -154,7 +154,7 @@ def town_fields() -> str:
         "scenes, not all); pill_color (" + ", ".join(text.PILLS) + "); bubble (only when a character speaks aloud, "
         "under 8 words); fx (" + ", ".join(film.FX) + "); fx_color; music (" + ", ".join(film.MUSIC) + "); sfx ("
         + ", ".join(film.SFX) + "). Scene 1 uses set planet (no people; give pill and pill2) or aerial, to show the "
-        "whole world. Use at least 4 different sets, include a magical item or creature in at least half the scenes, "
+        "whole world. Whenever the line says I, my or me, milo is in people. Use at least 4 different sets, include a magical item or creature in at least half the scenes, "
         "and use prop or face shots for reveals. ")
 
 

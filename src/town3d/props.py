@@ -117,7 +117,7 @@ def sword(k: Kit, t, colour, o):
     j.can(grip, (0, 0.34, 0), 0.11, 0.11, 0.56)
     j.ball(gold, (0, 0.26, 0), 0.17)
     j.ball(j.mat("#e23b6d", 0.5, 0.6), (0, 0.96, 0.13), 0.1)
-    return ([_lamp(m, 0, 2.0, 0.5, glow, 5, 0.65)],
+    return ([_lamp(m, 0, 2.0, 0.5, glow, 4, 0.28)],
             [_dot(m, 0, 1.2 + i * 0.3, 0, 0.5, glow, 0.17) for i in range(6)] + _sparkle(m, t, glow, 8, 0.7, 3.0, 8))
 
 

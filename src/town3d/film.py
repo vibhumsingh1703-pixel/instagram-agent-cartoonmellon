@@ -92,6 +92,9 @@ def normalize(scene: dict) -> dict:
         seen.add(who)
         people.append({"who": who, "do": entry.get("do") if entry.get("do") in cast.ACTIONS else "idle",
                        "face": entry.get("face") if entry.get("face") in cast.FACES else "smile"})
+    if "milo" not in seen and len(people) < 3 and re.search(r"\b(I|my|me)\b", out["line"]):
+        doing = "hold" if re.search(r"(?i)\b(sword|pill|potion|wand|key|book)\b", out["line"]) else "idle"
+        people.insert(0, {"who": "milo", "do": doing, "face": "smile"})
     out["people"] = [] if out["set"] == "planet" else people[:3]
     things = []
     for entry in scene.get("props") or []:
@@ -189,8 +192,9 @@ class Scene:
         small = [t for t in things if t not in (held, creature, large, feature)]
         close_up = spec["shot"] == "prop" and things
 
+        self.wide_needed = creature is not None
         n = len(people)
-        if creature or large:
+        if creature or large or (feature and n == 1):
             spots = {1: [(-1.9, 1.4)], 2: [(-2.1, 1.4), (2.1, 1.4)], 3: [(-2.6, 1.4), (2.6, 1.4), (0.0, 2.6)]}
         else:
             spots = {1: [(0.0, 0.0)], 2: [(-1.8, 0.0), (1.8, 0.0)], 3: [(0.0, 0.7), (-3.0, -1.4), (3.0, -1.4)]}
@@ -287,6 +291,8 @@ class Scene:
             return E.Camera(eye, target, FOV)
 
         shot = spec["shot"]
+        if self.wide_needed and shot in ("face", "close"):
+            shot = "medium"
         view, height, pitch, yaw = SHOTS[shot]
         x, z = 0.0, 0.0
         lead = self.people[0] if self.people else None
@@ -372,7 +378,7 @@ class Scene:
         elif fx == "glow":
             c = colour or "#ffd84d"
             sprites.append((sx, sy + 0.6, sz - 0.8, 3.2 + 0.25 * math.sin(t * 4), *E.rgb(c), 0.34, 1.0, 0.0))
-            lamps.append((sx, sy + 1.0, sz + 1.6, *(v / 255 * 0.75 for v in E.rgb(c)), 8.0))
+            lamps.append((sx, sy + 1.0, sz + 1.6, *(v / 255 * 0.3 for v in E.rgb(c)), 8.0))
         return lamps, sprites
 
     def draw(self, t: float) -> np.ndarray:
