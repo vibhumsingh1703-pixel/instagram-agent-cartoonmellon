@@ -120,11 +120,31 @@ def choose_genre(reels: list[dict]) -> str:
     return SEQUENCE[(SEQUENCE.index(last) + 1) % len(SEQUENCE)]
 
 
-def next_topic(reels: list[dict], today: str, genre: str) -> dict | None:
+HANUMAN = ("Hanuman", "हनुमान")  # these reels are uploaded by hand, with Instagram music
+
+
+def is_manual(idea: str | None) -> bool:
+    return any(term in (idea or "") for term in HANUMAN)
+
+
+def record(ledger: dict, entry: dict) -> None:
+    """Add a reel to the posting record and push it, so no later run repeats it."""
+    ledger["reels"].append(entry)
+    agent.write_json(LEDGER, ledger)
+    subprocess.run(["git", "add", "data/reels.json"], cwd=agent.ROOT, check=True)
+    subprocess.run(["git", "-c", "user.name=github-actions[bot]", "-c",
+                    "user.email=41898282+github-actions[bot]@users.noreply.github.com",
+                    "commit", "-m", f"Record reel {entry['slot']}"], cwd=agent.ROOT, check=True)
+    subprocess.run(["git", "pull", "--rebase", "origin", agent.BRANCH], cwd=agent.ROOT, check=True)
+    subprocess.run(["git", "push", "origin", "HEAD"], cwd=agent.ROOT, check=True)
+
+
+def next_topic(reels: list[dict], today: str, genre: str, skip_manual: bool = False) -> dict | None:
     """Return the first planned topic that is still in date and not yet posted."""
     used = {r.get("idea") for r in reels}
     topics = agent.read_json(TOPICS, {"topics": []})["topics"]
-    return next((t for t in topics if t["genre"] == genre and t["idea"] not in used and t["until"] >= today), None)
+    return next((t for t in topics if t["genre"] == genre and t["idea"] not in used and t["until"] >= today
+                 and not (skip_manual and is_manual(t["idea"]))), None)
 
 
 def scene_fields(genre: str) -> str:
@@ -398,7 +418,8 @@ def main() -> None:
         return
     refresh_scores(ledger)
     genre = (os.getenv("GENRE") if dry_run else "") or choose_genre(ledger["reels"])
-    topic = next_topic(ledger["reels"], now.date().isoformat(), genre)
+    packed = any(r["slot"] == f"{slot}-manual" for r in ledger["reels"])  # one hand-upload pack per slot
+    topic = next_topic(ledger["reels"], now.date().isoformat(), genre, skip_manual=packed)
     idea = topic["idea"] if topic else None
     brief = f"{idea}. Use this exact first line: {topic['hook']}" if topic and topic.get("hook") else idea
     trends = (research_instagram_trends() or "") + viral_research.research(user_id, genre)
@@ -409,8 +430,7 @@ def main() -> None:
     OUTPUT.mkdir(exist_ok=True)
     video = OUTPUT / "reel.mp4"
     build(story, video, voiced=True)
-    is_hanuman = any(term in (idea or "") for term in ("Hanuman", "हनुमान"))
-    if is_hanuman:
+    if is_manual(idea):
         # Meta's Reels Publishing API cannot select licensed Instagram music-library tracks.
         # Never publish a Hanuman Reel without the requested in-app audio: package it for
         # manual Instagram upload, where the exact licensed track can be selected.
@@ -420,7 +440,7 @@ def main() -> None:
         (pack / "caption.txt").write_text(story["caption"].strip() + "\\n", encoding="utf-8")
         previous_hanuman = sum(
             1 for item in ledger["reels"]
-            if any(term in (item.get("idea") or "") for term in ("Hanuman", "हनुमान"))
+            if is_manual(item.get("idea"))
         )
         tracks = ("Aasman Ko Chhu Kar Dekha", "Acha Lage Se - Phonk")
         selected_track = tracks[previous_hanuman % len(tracks)]
@@ -446,19 +466,17 @@ def main() -> None:
             "package": str(pack),
             "published": False
         }, ensure_ascii=False))
-        return
+        if dry_run:
+            return
+        record(ledger, {"slot": f"{slot}-manual", "genre": genre, "idea": idea, "title": story["title"],
+                        "manual": True, "score": 0, "published_at": now.isoformat()})
+        return main()  # the slot still gets an automatic reel, from the next topic
     media_id = publish(user_id, story["caption"], video, dry_run)
     print(json.dumps({"genre": genre, "title": story["title"], "dry_run": dry_run}, ensure_ascii=False))
     if dry_run:
         return
-    ledger["reels"].append({"slot": slot, "genre": genre, "idea": idea, "title": story["title"], "media_id": media_id, "score": 0, "published_at": now.isoformat()})
-    agent.write_json(LEDGER, ledger)
-    subprocess.run(["git", "add", "data/reels.json"], cwd=agent.ROOT, check=True)
-    subprocess.run(["git", "-c", "user.name=github-actions[bot]", "-c",
-                    "user.email=41898282+github-actions[bot]@users.noreply.github.com",
-                    "commit", "-m", f"Record reel {slot}"], cwd=agent.ROOT, check=True)
-    subprocess.run(["git", "pull", "--rebase", "origin", agent.BRANCH], cwd=agent.ROOT, check=True)
-    subprocess.run(["git", "push", "origin", "HEAD"], cwd=agent.ROOT, check=True)
+    record(ledger, {"slot": slot, "genre": genre, "idea": idea, "title": story["title"], "media_id": media_id,
+                    "score": 0, "published_at": now.isoformat()})
 
 
 if __name__ == "__main__":

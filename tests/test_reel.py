@@ -19,7 +19,29 @@ def test_planned_topics_match_the_genre_and_are_used_once():
     first = reel.next_topic([], "2026-12-22", "mythology")
     assert first["genre"] == "mythology"
     assert reel.next_topic([{"idea": first["idea"]}], "2026-12-22", "mythology")["idea"] != first["idea"]
-    assert reel.next_topic([], "2028-01-01", "mythology") is None
+    assert reel.next_topic([], "2029-01-01", "mythology") is None
+
+
+def test_a_hand_upload_reel_does_not_stall_the_queue(tmp_path, monkeypatch):
+    ledger, posted = {"reels": []}, []
+    monkeypatch.delenv("DRY_RUN", raising=False)
+    monkeypatch.delenv("SCHEDULE_CRON", raising=False)
+    monkeypatch.setattr(reel, "OUTPUT", tmp_path)
+    monkeypatch.setattr(reel.agent, "require_secrets", lambda: None)
+    monkeypatch.setattr(reel.agent, "resolve_instagram_user_id", lambda: "1")
+    monkeypatch.setattr(reel.agent, "read_json", lambda path, default: ledger if path == reel.LEDGER else {
+        "topics": [{"genre": "mythology", "idea": idea, "until": "2099-01-01"}
+                   for idea in ("Hanuman leaps", "Hanuman again", "Bharata waits")]})
+    monkeypatch.setattr(reel, "choose_genre", lambda reels: "mythology")
+    monkeypatch.setattr(reel, "research_instagram_trends", lambda: None)
+    monkeypatch.setattr(reel.viral_research, "research", lambda user, genre: "")
+    monkeypatch.setattr(reel, "write_story", lambda *a: {"title": "t", "caption": "c", "scenes": []})
+    monkeypatch.setattr(reel, "build", lambda story, video, voiced: video.write_bytes(b"v"))
+    monkeypatch.setattr(reel, "publish", lambda *a: posted.append(a) or "media")
+    monkeypatch.setattr(reel, "record", lambda book, entry: book["reels"].append(entry))
+    reel.main()
+    assert [r["idea"] for r in ledger["reels"]] == ["Hanuman leaps", "Bharata waits"]
+    assert len(posted) == 1 and (tmp_path / "hanuman_publish_pack/reel.mp4").exists()
 
 
 def test_whole_story_uses_one_voice_request(tmp_path, monkeypatch):
