@@ -16,10 +16,10 @@ def test_genres_follow_the_sequence_and_repeat():
 
 
 def test_planned_topics_match_the_genre_and_are_used_once():
-    first = reel.next_topic([], "2026-12-22", "horror")
-    assert first["genre"] == "horror"
-    assert reel.next_topic([{"idea": first["idea"]}], "2026-12-22", "horror")["idea"] != first["idea"]
-    assert reel.next_topic([], "2028-01-01", "horror") is None
+    first = reel.next_topic([], "2026-12-22", "mythology")
+    assert first["genre"] == "mythology"
+    assert reel.next_topic([{"idea": first["idea"]}], "2026-12-22", "mythology")["idea"] != first["idea"]
+    assert reel.next_topic([], "2028-01-01", "mythology") is None
 
 
 def test_whole_story_uses_one_voice_request(tmp_path, monkeypatch):
@@ -34,7 +34,7 @@ def test_whole_story_uses_one_voice_request(tmp_path, monkeypatch):
 
     monkeypatch.setattr(reel, "speak", fake)
     monkeypatch.setattr(reel, "find_pauses", lambda path: [4.8])
-    voices, durations = reel.narrate(["aaaa", "bbbb"], tmp_path, "horror")
+    voices, durations = reel.narrate(["aaaa", "bbbb"], tmp_path, "mythology")
     assert calls == list(reel.TTS_MODELS[:2])
     assert len(voices) == 1 and durations[0] == 4.8
 
@@ -74,7 +74,7 @@ def test_narrate_falls_back_to_offline_espeak_after_gemini_limits(tmp_path, monk
             return type("Result", (), {"stdout": "2.5", "stderr": ""})()
         raise AssertionError(command)
     monkeypatch.setattr(reel.subprocess, "run", fake_run)
-    voices, durations = reel.narrate(["यह एक कहानी है", "और यह उसका अंत है"], tmp_path, "horror")
+    voices, durations = reel.narrate(["यह एक कहानी है", "और यह उसका अंत है"], tmp_path, "mythology")
     assert calls == list(reel.TTS_MODELS)
     assert len(voices) == 2 and durations == [2.75, 2.75]
 

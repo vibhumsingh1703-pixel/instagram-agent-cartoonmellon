@@ -1,124 +1,172 @@
 {
- "topics": [
-  {
-   "genre": "horror",
-   "idea": "साल की आखिरी रात: a village mystery on the last night of the year",
-   "until": "2026-12-31",
-   "hook": "आज रात कोई दरवाज़ा मत खोलना।"
-  },
-  {
-   "genre": "town",
-   "idea": "In this town, on our 15th birthday we have to choose a superpower",
-   "until": "2027-03-31",
-   "hook": "In this town, you pick a superpower at fifteen."
-  },
-  {
-   "genre": "town",
-   "idea": "In this town, the 31st of December never ends",
-   "until": "2026-12-31",
-   "hook": "In this town, December 31st never ends."
-  },
-  {
-   "genre": "science",
-   "idea": "Why we do not feel the Earth racing around the Sun all year",
-   "until": "2027-01-05",
-   "hook": "आप अभी अंतरिक्ष में दौड़ रहे हैं।"
-  },
-  {
-   "genre": "trending",
-   "idea": "'I haven't done much this year', told by a lazy cartoon character",
-   "until": "2026-12-31",
-   "hook": "इस साल मैंने क्या किया? कुछ खास नहीं।"
-  },
-  {
-   "genre": "horror",
-   "idea": "The family's old phone gets a voice note recorded tomorrow",
-   "hook": "यह आवाज़ कल रिकॉर्ड हुई थी।",
-   "until": "2027-03-31"
-  },
-  {
-   "genre": "horror",
-   "idea": "A village where one extra shadow appears in every family photo",
-   "hook": "हम चार थे, फोटो में पाँच।",
-   "until": "2027-03-31"
-  },
-  {
-   "genre": "horror",
-   "idea": "Three rules for the last bus home, and the third one is broken",
-   "hook": "आखिरी बस के तीन नियम याद रखना।",
-   "until": "2027-03-31"
-  },
-  {
-   "genre": "town",
-   "idea": "Everyone parties on New Year's Eve except one kid who keeps practising, and it pays off",
-   "hook": "In this town, everybody parties except me.",
-   "until": "2027-01-05"
-  },
-  {
-   "genre": "town",
-   "idea": "Every lie appears above your head, until one person shows nothing at all",
-   "hook": "In this town, your lies float above you.",
-   "until": "2027-03-31"
-  },
-  {
-   "genre": "town",
-   "idea": "Everyone gets one rewind button for their whole life",
-   "hook": "In this town, you can rewind only once.",
-   "until": "2027-03-31"
-  },
-  {
-   "genre": "mythology",
-   "idea": "Ganesha wins the race around the world by circling his parents",
-   "hook": "गणेश ने बिना दौड़े दौड़ कैसे जीती?",
-   "until": "2027-03-31"
-  },
-  {
-   "genre": "mythology",
-   "idea": "Young Hanuman leaps to the sun thinking it is a ripe fruit",
-   "hook": "एक बच्चे ने सूरज को फल समझा।",
-   "until": "2027-03-31"
-  },
-  {
-   "genre": "mythology",
-   "idea": "Krishna lifts Govardhan to shelter the village",
-   "hook": "सात दिन की बारिश, और एक उंगली।",
-   "until": "2027-03-31"
-  },
-  {
-   "genre": "science",
-   "idea": "The Moon moves a few centimetres away from Earth every year",
-   "hook": "चाँद हर साल हमसे दूर जा रहा है।",
-   "until": "2027-03-31"
-  },
-  {
-   "genre": "science",
-   "idea": "On Venus one day is longer than one year",
-   "hook": "यहाँ एक दिन, साल से लंबा है।",
-   "until": "2027-03-31"
-  },
-  {
-   "genre": "science",
-   "idea": "The sunlight we see left the Sun about eight minutes ago",
-   "hook": "आप सूरज को कभी 'अभी' नहीं देखते।",
-   "until": "2027-03-31"
-  },
-  {
-   "genre": "trending",
-   "idea": "A lazy cartoon character's alarm reacts to New Year resolutions",
-   "hook": "नया साल, नया मैं... बस पाँच मिनट।",
-   "until": "2027-01-10"
-  },
-  {
-   "genre": "trending",
-   "idea": "A family report card for the year, where grandma grades everyone",
-   "hook": "दादी ने पूरे साल का रिज़ल्ट निकाला।",
-   "until": "2027-01-05"
-  },
-  {
-   "genre": "trending",
-   "idea": "What if your phone battery and your own energy were swapped",
-   "hook": "अगर आपकी बैटरी सिर्फ़ दो प्रतिशत हो?",
-   "until": "2027-03-31"
-  }
- ]
+  "topics": [
+    {
+      "genre": "mythology",
+      "pillar": "Ramayana",
+      "idea": "Why Hanuman was reminded of his strength before leaping across the ocean",
+      "hook": "हनुमान अपनी शक्ति क्यों भूल गए थे?",
+      "until": "2028-12-31"
+    },
+    {
+      "genre": "mythology",
+      "pillar": "Ramayana",
+      "idea": "The moment Bharata refused to take the throne and chose Rama's sandals",
+      "hook": "भरत ने सिंहासन पर चरण-पादुका क्यों रखीं?",
+      "until": "2028-12-31"
+    },
+    {
+      "genre": "mythology",
+      "pillar": "Ramayana",
+      "idea": "Shabari's devotion and the meaning behind offering berries to Rama",
+      "hook": "शबरी के बेरों में ऐसा क्या था?",
+      "until": "2028-12-31"
+    },
+    {
+      "genre": "mythology",
+      "pillar": "Ramayana",
+      "idea": "Jatayu's courage when he stood against Ravana",
+      "hook": "एक पक्षी ने रावण को रोकने की कोशिश क्यों की?",
+      "until": "2028-12-31"
+    },
+    {
+      "genre": "mythology",
+      "pillar": "Ramayana",
+      "idea": "Lakshmana's unwavering commitment during the forest exile",
+      "hook": "लक्ष्मण ने चौदह वर्ष वन में क्या चुना?",
+      "until": "2028-12-31"
+    },
+    {
+      "genre": "mythology",
+      "pillar": "Ramayana",
+      "idea": "The building of the bridge to Lanka and the power of collective effort",
+      "hook": "समुद्र पर सेतु कैसे बना?",
+      "until": "2028-12-31"
+    },
+    {
+      "genre": "mythology",
+      "pillar": "Mahabharata",
+      "idea": "Krishna's choice to become Arjuna's charioteer instead of taking up arms",
+      "hook": "कृष्ण ने शस्त्र उठाने से मना क्यों किया?",
+      "until": "2028-12-31"
+    },
+    {
+      "genre": "mythology",
+      "pillar": "Mahabharata",
+      "idea": "Karna's generosity and the difficult choices that shaped his life",
+      "hook": "कर्ण ने अपना कवच-कुंडल क्यों दान किया?",
+      "until": "2028-12-31"
+    },
+    {
+      "genre": "mythology",
+      "pillar": "Mahabharata",
+      "idea": "Bhishma's vow and the lifelong consequences of a promise",
+      "hook": "भीष्म की एक प्रतिज्ञा ने इतिहास कैसे बदला?",
+      "until": "2028-12-31"
+    },
+    {
+      "genre": "mythology",
+      "pillar": "Mahabharata",
+      "idea": "Vidura's wisdom and why truth can be difficult to hear",
+      "hook": "विदुर की बात धृतराष्ट्र क्यों नहीं सुन पाए?",
+      "until": "2028-12-31"
+    },
+    {
+      "genre": "mythology",
+      "pillar": "Mahabharata",
+      "idea": "Draupadi's question in the royal court and the question of dharma",
+      "hook": "सभा में द्रौपदी ने कौन-सा प्रश्न पूछा?",
+      "until": "2028-12-31"
+    },
+    {
+      "genre": "mythology",
+      "pillar": "Mahabharata",
+      "idea": "Abhimanyu and the meaning of courage in the Chakravyuha episode",
+      "hook": "अभिमन्यु चक्रव्यूह में क्यों प्रवेश कर गए?",
+      "until": "2028-12-31"
+    },
+    {
+      "genre": "mythology",
+      "pillar": "Bhagavad Gita",
+      "idea": "The meaning of doing one's duty without attachment to results",
+      "hook": "कर्म करो, फल की चिंता क्यों छोड़ें?",
+      "until": "2028-12-31"
+    },
+    {
+      "genre": "mythology",
+      "pillar": "Bhagavad Gita",
+      "idea": "Why Arjuna put down his bow before the battle began",
+      "hook": "युद्ध शुरू होने से पहले अर्जुन क्यों टूट गए?",
+      "until": "2028-12-31"
+    },
+    {
+      "genre": "mythology",
+      "pillar": "Bhagavad Gita",
+      "idea": "The difference between fear, attachment and steady wisdom in the Gita",
+      "hook": "स्थिर बुद्धि वाले इंसान की पहचान क्या है?",
+      "until": "2028-12-31"
+    },
+    {
+      "genre": "mythology",
+      "pillar": "Bhagavad Gita",
+      "idea": "The Gita's teaching on selfless action and service",
+      "hook": "निष्काम कर्म का असली अर्थ क्या है?",
+      "until": "2028-12-31"
+    },
+    {
+      "genre": "mythology",
+      "pillar": "Puranas",
+      "idea": "Ganesha's wisdom in circling his parents instead of the world",
+      "hook": "गणेश ने पूरी दुनिया का चक्कर कैसे लगाया?",
+      "until": "2028-12-31"
+    },
+    {
+      "genre": "mythology",
+      "pillar": "Puranas",
+      "idea": "Krishna lifting Govardhan and protecting the people of Braj",
+      "hook": "कृष्ण ने गोवर्धन पर्वत क्यों उठाया?",
+      "until": "2028-12-31"
+    },
+    {
+      "genre": "mythology",
+      "pillar": "Puranas",
+      "idea": "Prahlada's unwavering devotion in the face of fear",
+      "hook": "प्रह्लाद का विश्वास क्यों नहीं डगमगाया?",
+      "until": "2028-12-31"
+    },
+    {
+      "genre": "mythology",
+      "pillar": "Puranas",
+      "idea": "The story of Samudra Manthan and the choices made during it",
+      "hook": "समुद्र मंथन से अमृत के साथ क्या निकला?",
+      "until": "2028-12-31"
+    },
+    {
+      "genre": "mythology",
+      "pillar": "Bhakti",
+      "idea": "The devotion of Hanuman as service without seeking reward",
+      "hook": "हनुमान की भक्ति को सबसे अनोखा क्या बनाता है?",
+      "until": "2028-12-31"
+    },
+    {
+      "genre": "mythology",
+      "pillar": "Bhakti",
+      "idea": "The story of Sudama and Krishna's friendship",
+      "hook": "कृष्ण ने सुदामा के चावल को इतना मान क्यों दिया?",
+      "until": "2028-12-31"
+    },
+    {
+      "genre": "mythology",
+      "pillar": "Wisdom",
+      "idea": "The meaning of ahimsa, compassion and restraint in Hindu thought",
+      "hook": "अहिंसा केवल किसी को चोट न पहुँचाना है?",
+      "until": "2028-12-31"
+    },
+    {
+      "genre": "mythology",
+      "pillar": "Wisdom",
+      "idea": "What dharma means when two duties seem to conflict",
+      "hook": "जब दो सही रास्ते हों, धर्म क्या कहता है?",
+      "until": "2028-12-31"
+    }
+  ]
 }

@@ -409,6 +409,44 @@ def main() -> None:
     OUTPUT.mkdir(exist_ok=True)
     video = OUTPUT / "reel.mp4"
     build(story, video, voiced=True)
+    is_hanuman = any(term in (idea or "") for term in ("Hanuman", "हनुमान"))
+    if is_hanuman:
+        # Meta's Reels Publishing API cannot select licensed Instagram music-library tracks.
+        # Never publish a Hanuman Reel without the requested in-app audio: package it for
+        # manual Instagram upload, where the exact licensed track can be selected.
+        pack = OUTPUT / "hanuman_publish_pack"
+        pack.mkdir(parents=True, exist_ok=True)
+        (pack / "reel.mp4").write_bytes(video.read_bytes())
+        (pack / "caption.txt").write_text(story["caption"].strip() + "\\n", encoding="utf-8")
+        previous_hanuman = sum(
+            1 for item in ledger["reels"]
+            if any(term in (item.get("idea") or "") for term in ("Hanuman", "हनुमान"))
+        )
+        tracks = ("Aasman Ko Chhu Kar Dekha", "Acha Lage Se - Phonk")
+        selected_track = tracks[previous_hanuman % len(tracks)]
+        instructions = (
+            "HANUMAN JI REEL — MANUAL INSTAGRAM MUSIC STEP\\n\\n"
+            f"Selected Instagram audio: {selected_track}\\n"
+            "The other approved audio for the next Hanuman Ji Reel: "
+            + tracks[(previous_hanuman + 1) % len(tracks)] + "\\n\\n"
+            "1. Upload reel.mp4 as a Reel in the Instagram app.\\n"
+            "2. Tap Add music and search the exact selected audio title above.\\n"
+            "3. Select the official/available Instagram audio result; do not use an unlicensed external copy.\\n"
+            "4. Keep the music lower than the Hindi narration so every spoken line remains clear.\\n"
+            "5. Paste caption.txt, review the preview, then publish.\\n\\n"
+            "The bot intentionally did NOT auto-publish this Hanuman Ji Reel because the Meta API "
+            "cannot attach licensed Instagram music-library tracks. This prevents an audio-less "
+            "or incorrectly scored Reel from going live."
+        )
+        (pack / "PUBLISH_INSTRUCTIONS.txt").write_text(instructions, encoding="utf-8")
+        print(json.dumps({
+            "status": "manual_instagram_audio_required",
+            "title": story["title"],
+            "audio": selected_track,
+            "package": str(pack),
+            "published": False
+        }, ensure_ascii=False))
+        return
     media_id = publish(user_id, story["caption"], video, dry_run)
     print(json.dumps({"genre": genre, "title": story["title"], "dry_run": dry_run}, ensure_ascii=False))
     if dry_run:
