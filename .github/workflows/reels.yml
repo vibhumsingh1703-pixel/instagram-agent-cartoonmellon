@@ -42,7 +42,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
-          ref: main  # a queued run must see the latest posting record
+          ref: art-sample  # a queued run must see the latest posting record
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
@@ -62,14 +62,14 @@ jobs:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           GITHUB_REF_NAME: ${{ github.ref_name }}
           SCHEDULE_CRON: ${{ github.event.schedule }}
-        run: python -m src.hindu_reel
+        run: python sample_art.py
       - name: Save a preview of a test run
-        if: always() && inputs.dry_run && hashFiles('out/reel.mp4') != ''
+        if: always() && inputs.dry_run && hashFiles('out/art/*') != ''
         run: |
           git checkout --orphan preview
           git rm -rfq --cached .
-          git add -f out/reel.mp4
-          git -c user.name=github-actions[bot] -c user.email=41898282+github-actions[bot]@users.noreply.github.com commit -qm "Latest test reel"
+          git add -f out/art
+          git -c user.name=github-actions[bot] -c user.email=41898282+github-actions[bot]@users.noreply.github.com commit -qm "Sample pictures"
           git push -f origin preview
       - name: Keep a copy of the video
         if: always()
