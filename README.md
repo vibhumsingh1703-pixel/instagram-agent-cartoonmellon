@@ -1,93 +1,55 @@
-# Instagram Agent — @cartoonmellon
+# CartoonMellon — Hindu Wisdom & Epic Stories
 
-Automated daily publishing for the Instagram Creator account @cartoonmellon using Meta's official Instagram API with Unified Login. The content-generation path is designed to use no paid API services.
+Automated Hindi Instagram Reels for @cartoonmellon, focused on Hindu scriptures, epics, devotion and spiritual wisdom.
 
-## What it does
+## Editorial identity
 
-- Creates original, family-friendly short-story episodes and matching AI illustrations.
-- Maintains continuity across five-part story arcs.
-- Converts generated artwork to JPEG and publishes one illustrated feed post per day directly to Instagram.
-- Records successful publication dates to reduce accidental duplicate runs.
-- Keeps credentials in GitHub Actions Secrets.
+**Ancient Wisdom. Timeless Stories.**
 
-The editorial direction is cinematic microfiction, mystery/fantasy twists and cliffhangers. Stories and characters are original.
+Every scheduled Reel belongs to this theme:
+- **Ramayana** — Rama, Sita, Lakshmana, Hanuman, Bharata and the deeper meaning of key episodes.
+- **Mahabharata** — Krishna, Arjuna, Karna, Bhishma, Draupadi, Vidura and questions of dharma.
+- **Bhagavad Gita** — karma, duty, detachment, devotion and steady wisdom.
+- **Puranas and divine stories** — Ganesha, Shiva, Vishnu, Devi, Prahlada, Govardhan and more.
+- **Bhakti and spiritual wisdom** — devotion, compassion, self-discipline and practical teachings.
 
-## Free AI generation providers
+The bot uses a curated topic queue, avoids reusing an already-published idea, and no longer chooses unrelated horror, town, science or trend topics for scheduled Reels.
 
-- **Story text:** Google's Gemini Developer API, using the gemini-3.5-flash-lite model on Google's Free Tier. A Google AI Studio API key is required, but no billing account or payment method should be added. Free-tier quotas and model availability are controlled by Google and can change.
-- **Illustrations:** Pollinations' documented Classic image endpoint at image.pollinations.ai. It requires no account, API key or payment. The documented limit is one image per 45 seconds per IP; service availability and rate limits are controlled by Pollinations.
-- **Trend research:** public Google Trends and Reddit RSS feeds, fetched directly with the existing `requests` dependency. No API key, subscription, or paid search service is used. RSS signals are inspiration, not Instagram analytics or proof of virality.
-- **Publishing:** Meta's official Instagram Graph API. Meta permissions, access-token validity and platform limits still apply.
-- **Scheduling/runtime:** GitHub Actions. Usage is subject to GitHub's plan and runner limits.
+## Story and accuracy standards
 
-There is no OpenAI dependency and no OpenAI API key is required.
+- Hindi narration, concise hooks, a clear story arc and a meaningful takeaway.
+- Respectful, family-friendly storytelling.
+- Never invent Sanskrit verses, chapter/verse references or direct quotations.
+- Distinguish a source-based account from a regional or later retelling when relevant.
+- Where traditions differ, acknowledge that variation instead of presenting one interpretation as universal.
+- Do not claim that a story is independently verified history merely because it appears in a religious tradition.
+- Public trend feeds are not used to choose the subject; the editorial queue controls the theme.
 
-## Create the free Gemini API key
+## Visual and audio format
 
-1. Open [Google AI Studio API keys](https://aistudio.google.com/apikey).
-2. Sign in with your Google account.
-3. Create an API key in a project eligible for the Gemini API Free Tier.
-4. Do not enable billing or attach a paid billing account for this project.
-5. Add the key to GitHub as the GEMINI_API_KEY Actions secret. Never paste it into chat, source code, issues or commits.
+The existing custom animated scene renderer, voice generation and offline eSpeak fallback remain in use. Reels use dramatic scene pacing, character/action descriptions, Hindi narration and captions. Visual fidelity depends on the renderer's supported scene vocabulary; it is not a photorealistic or scripture-illustration guarantee.
 
-The selected model is gemini-3.5-flash-lite. If Google changes free-tier availability or quotas, the workflow may need a model update. Free-tier usage is not guaranteed unlimited.
+## Free-first generation and publishing
 
-## Meta setup
+- **Story text and optional voice:** Google Gemini Developer API, using the configured free-tier key and quotas. Do not enable billing or paid services.
+- **Offline voice fallback:** eSpeak NG on the GitHub Actions runner.
+- **Video rendering:** local Python/Pillow/FFmpeg code in GitHub Actions.
+- **Publishing:** Meta's official Instagram API.
+- **Scheduling:** existing GitHub Actions schedule is preserved.
 
-This repository is configured for **Instagram API with Unified Login**, not the older Instagram Login API.
-
-The app must be owned by a Meta business portfolio and use the **Manage messaging & content on Instagram** use case. The Unified Login setup uses Facebook Login for Business, the graph.facebook.com API host, and a Business Integration System User Access Token.
-
-For this one-account publisher:
-
-1. In Meta for Developers, open the app and go to **Use cases → Manage messaging & content on Instagram → Customize → API setup with Unified Login**.
-2. Create or select a configuration that requests the minimum publishing permissions: instagram_basic and instagram_content_publish. Do not request ads, messaging or comment permissions unless the project later needs them.
-3. Under **Generate access tokens**, authorize the Instagram professional account @cartoonmellon and generate its access token.
-4. Keep the token private. Check its expiry and replace the GitHub secret before it expires.
-5. The agent resolves the shared Instagram account ID at runtime by calling GET /me/assigned_instagram_accounts?fields=id,username and selecting the exact username cartoonmellon.
+Free-tier availability and platform limits can change. No paid APIs, subscriptions, credits or billing are intentionally introduced.
 
 ## Required GitHub Actions secrets
 
-Open **Repository → Settings → Secrets and variables → Actions**:
+- `GEMINI_API_KEY`
+- `INSTAGRAM_ACCESS_TOKEN`
 
-- GEMINI_API_KEY — generates story text using Google's free tier.
-- INSTAGRAM_ACCESS_TOKEN — the access token generated for this app's Unified Login configuration.
+Never paste credentials into chat, source code, issues or commits.
 
-The workflow supplies INSTAGRAM_USERNAME=cartoonmellon, timezone and Graph API version. An optional INSTAGRAM_USER_ID secret, if present from an earlier setup, is checked against Meta's runtime account lookup; remove it if stale.
+## Schedule and safety
 
-The old OPENAI_API_KEY secret is no longer read by this repository and can be deleted if you wish. It is not needed for this agent.
+The existing two daily publishing slots and retry windows are unchanged. A dry run does not publish. A live scheduled run publishes only after the video is rendered and Meta accepts the media container. Check the Instagram account if a request times out before manually retrying.
 
-Never paste tokens, app secrets or API keys into chat, source code, issues, or commits. Do not add the Meta App Secret to this publisher unless a server-side OAuth code-exchange flow is deliberately implemented.
+## Development
 
-## Publishing flow and schedule
-
-GitHub Actions runs daily at 04:20 UTC (09:50 India time). It generates a story with Gemini, requests one illustration from Pollinations Classic, converts it to JPEG, makes the image publicly reachable from this repository, creates an Instagram media container, checks that the container is ready, and calls media_publish through graph.facebook.com.
-
-Run manually from **Actions → Daily Instagram Agent → Run workflow**. A manual run defaults to a dry run (no post); untick dry_run to publish immediately.
-
-The separate **Validate Instagram and Gemini Credentials** workflow checks API-key access and the Meta account mapping without generating an image or publishing a post.
-
-## Webhooks
-
-The publisher does not consume DMs, comments or real-time event notifications, so it does not use webhook subscriptions. Webhooks are separate from the publishing calls. If Meta requires webhook configuration for a future app feature or onboarding flow, implement a real HTTPS callback and verification endpoint before enabling subscriptions; do not use a normal website URL as a callback.
-
-## Boundaries and operational notes
-
-- No Instagram password is stored.
-- No OpenAI API or paid image-generation API is used.
-- Free-tier providers can impose quotas, throttling, model changes or outages; fully free and unlimited daily generation cannot be guaranteed.
-- This version publishes feed image posts only. It does not automate comment replies, DMs, moderation, or comprehensive insights.
-- It does not mass-follow, mass-like, send unsolicited DMs, or spam comments.
-- Instagram API publishing is subject to Meta's permissions, token validity, media requirements and rate limits.
-- A manual workflow run publishes a real post only when dry_run is unticked.
-- If a publish request times out after Meta accepted it, check the Instagram account before manually rerunning; a network timeout can leave the outcome uncertain.
-
-## Local development
-
-Python 3.11+. Install requirements, copy .env.example to .env, fill the Gemini and Instagram credentials, then run python -m src.agent. Trend research needs no key or extra dependency. Never commit .env.
-
-
-## Story reels
-
-`.github/workflows/reels.yml` posts an original animated Hindi reel at 9:00 AM and 4:00 PM IST, narrated by a prebuilt Gemini voice (uses `GEMINI_API_KEY`).
-Reels rotate: horror, In this town, mythology, science, trending, then repeat with new topics. The older image post now runs only by hand.
+Python 3.11+. Install `requirements.txt`, then run the workflow's dry-run option to preview without publishing. CI runs `python -m compileall -q src` and `python -m pytest -q`.
