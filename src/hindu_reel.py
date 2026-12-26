@@ -11,7 +11,7 @@ import time
 
 import requests
 
-from src import reel
+from src import cinema, reel
 
 EDITORIAL_BRIEF = """
 CartoonMellon is a respectful, accessible Hindi storytelling channel about Hindu wisdom.
@@ -95,7 +95,7 @@ def main() -> None:
     # Force the editorial theme even on manually-triggered dry runs.
     os.environ["GENRE"] = "mythology"
     reel.choose_genre = choose_hindu_genre
-    reel.write_story = write_hindu_story
+    reel.write_story = lambda *args: cinema.direct(write_hindu_story(*args))
     # Trends are intentionally excluded from subject selection for scripture-led content.
     reel.research_instagram_trends = lambda: None
     reel.viral_research.research = lambda _user_id, _genre: ""

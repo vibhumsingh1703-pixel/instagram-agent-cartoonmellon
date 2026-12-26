@@ -1,0 +1,313 @@
+"""Cinematic 3D-style reels: checked AI stills (free Cloudflare allowance) brought to life by a moving camera.
+
+direct() plans and draws the pictures. If anything is missing or fails its check, the story is returned
+without pictures and the reel is drawn by the flat 2D renderer instead, so a slot is never missed and an
+unchecked picture of a deity is never posted.
+"""
+from __future__ import annotations
+
+import base64
+import io
+import json
+import math
+import os
+import random
+import subprocess
+import tempfile
+import time
+from pathlib import Path
+
+import requests
+from PIL import Image, ImageChops, ImageDraw, ImageEnhance, ImageFilter
+
+from src import agent, render
+from src.characters import DEITIES, LOOKS
+
+W, H, FPS = render.W, render.H, 30
+SIZE = (864, 1536)  # what the picture model draws
+FAST, RICH = "@cf/black-forest-labs/flux-2-klein-4b", "@cf/black-forest-labs/flux-2-klein-9b"
+STYLE = ("Photoreal cinematic 3D animated feature film still, detailed skin, fur, cloth and gold, soft shadows, "
+         "warm key light with rim light, volumetric atmosphere, shallow depth of field, rich realistic background, "
+         "vertical composition. No text, no letters, no watermark, no border.")
+MOVES = ("push_in", "pull_out", "pan_left", "pan_right", "tilt_up", "tilt_down")
+EFFECTS = ("petals", "dust", "embers", "rain", "snow", "fireflies", "none")
+
+
+def _gemini(parts: list[dict], temperature: float) -> dict:
+    for attempt in range(4):
+        response = requests.post(
+            f"https://generativelanguage.googleapis.com/v1beta/models/{agent.GEMINI_MODEL}:generateContent",
+            headers={"x-goog-api-key": agent.GEMINI_API_KEY},
+            json={"contents": [{"role": "user", "parts": parts}],
+                  "generationConfig": {"responseMimeType": "application/json", "temperature": temperature}},
+            timeout=90,
+        )
+        if response.status_code not in (429, 500, 502, 503) or attempt == 3:
+            break
+        time.sleep(20 * (attempt + 1))
+    if not response.ok:
+        raise RuntimeError(f"Gemini failed (HTTP {response.status_code}).")
+    return json.loads(response.json()["candidates"][0]["content"]["parts"][0]["text"])
+
+
+def plan(story: dict) -> dict:
+    """Turn the narration into a shot list."""
+    lines = [s["line"] for s in story["scenes"]]
+    prompt = (
+        "You direct a short devotional 3D animated film about a Hindu story. Title: " + story["title"]
+        + ". Narration lines in order: " + json.dumps(lines, ensure_ascii=False)
+        + ". Return JSON {deity, shots}. deity is whose story this mainly is, one of " + ", ".join(DEITIES)
+        + ". shots has exactly one object per narration line: {picture: 25-45 words of English describing only "
+        "what is visible: the action, expression, place, light and framing that show THIS line; cast: 0-2 keys of "
+        "the people visible, from " + ", ".join(LOOKS) + "; move: one of " + ", ".join(MOVES) + "; effect: one of "
+        + ", ".join(EFFECTS) + "}. The first shot is an extreme close-up of a face or a story object that makes the "
+        "viewer curious. Alternate close and wide shots. Heroes look strong and confident. Use a key from the list "
+        "for every person who has one; describe minor people (crowds, soldiers) inside picture. Choose the right "
+        "age and exile or royal form for the moment. Follow the traditional account; no gore, no injury, no modern "
+        "objects, and keep everyone modestly dressed."
+    )
+    result = _gemini([{"text": prompt}], 0.6)
+    shots = result.get("shots") or []
+    if len(shots) != len(lines) or not all(str(s.get("picture", "")).strip() for s in shots):
+        raise ValueError("The shot list does not match the narration.")
+    for shot in shots:
+        shot["cast"] = [c for c in shot.get("cast") or [] if c in LOOKS][:2]
+        shot["move"] = shot.get("move") if shot.get("move") in MOVES else "push_in"
+        shot["effect"] = shot.get("effect") if shot.get("effect") in EFFECTS else "dust"
+    result["deity"] = result.get("deity") if result.get("deity") in DEITIES else "rama"
+    return result
+
+
+def paint(prompt: str, model: str, references: list[bytes]) -> bytes:
+    account, token = os.environ["CLOUDFLARE_ACCOUNT_ID"], os.environ["CLOUDFLARE_API_TOKEN"]
+    fields = [("prompt", (None, prompt[:2000])), ("width", (None, str(SIZE[0]))), ("height", (None, str(SIZE[1]))),
+              ("seed", (None, str(random.randrange(1, 10**9))))]
+    fields += [(f"input_image_{i}", (f"ref{i}.png", data, "image/png")) for i, data in enumerate(references[:2])]
+    response = requests.post(f"https://api.cloudflare.com/client/v4/accounts/{account}/ai/run/{model}",
+                             headers={"Authorization": f"Bearer {token}"}, files=fields, timeout=240)
+    if not response.ok:
+        raise RuntimeError(f"Picture failed (HTTP {response.status_code}): {response.text[:200]}")
+    return base64.b64decode(response.json()["result"]["image"])
+
+
+def check(image: bytes, expected: str) -> tuple[bool, str]:
+    """A second model looks at the picture before it may be posted."""
+    small = Image.open(io.BytesIO(image)).convert("RGB")
+    small.thumbnail((768, 768))
+    buffer = io.BytesIO()
+    small.save(buffer, "JPEG", quality=88)
+    verdict = _gemini([
+        {"text": "You are a strict quality and respect checker for a Hindu devotional channel. The picture should "
+                 "show: " + expected + ". Look closely. Return JSON {ok, reason}. ok is false if there is any of: "
+                 "extra, missing or fused limbs or hands; extra or missing heads; a distorted face; text or "
+                 "watermark; the same character twice; a wrong skin colour, head, weapon or attribute for a named "
+                 "figure; a blade on a gada; a modern object; revealing dress; injury or gore; anything a devotee "
+                 "would find disrespectful; or a picture that does not show what was described."},
+        {"inlineData": {"mimeType": "image/jpeg", "data": base64.b64encode(buffer.getvalue()).decode()}},
+    ], 0.0)
+    return verdict.get("ok") is True, str(verdict.get("reason", ""))[:200]
+
+
+def checked_picture(prompt: str, expected: str, models: tuple[str, ...], references: list[bytes]) -> bytes | None:
+    for model in models:
+        try:
+            image = paint(prompt, model, references)
+            ok, reason = check(image, expected)
+        except (RuntimeError, ValueError, KeyError, OSError, requests.RequestException) as exc:
+            print(f"::warning::Picture attempt failed: {exc}")
+            continue
+        if ok:
+            return image
+        print(f"Picture rejected: {reason}")
+    return None
+
+
+def _reference(image: bytes) -> bytes:
+    small = Image.open(io.BytesIO(image)).convert("RGB")
+    small.thumbnail((512, 512))
+    buffer = io.BytesIO()
+    small.save(buffer, "PNG")
+    return buffer.getvalue()
+
+
+def direct(story: dict) -> dict:
+    """Add a checked picture to every scene and end on the deity's verse, or leave the story unchanged."""
+    if not (os.getenv("CLOUDFLARE_ACCOUNT_ID") and os.getenv("CLOUDFLARE_API_TOKEN")):
+        print("::warning::Cinematic pictures are off: Cloudflare secrets are missing.")
+        return story
+    try:
+        planned = plan(story)
+        mood, verse = DEITIES[planned["deity"]]
+        folder = agent.ROOT / "out/art"
+        folder.mkdir(parents=True, exist_ok=True)
+        folder = Path(tempfile.mkdtemp(dir=folder))
+        portraits: dict[str, bytes] = {}
+        # A portrait of each recurring character keeps the same face from shot to shot.
+        for key in dict.fromkeys(c for shot in planned["shots"] for c in shot["cast"]):
+            image = checked_picture(f"Character portrait, waist up, plain soft background: {LOOKS[key]}. {STYLE}",
+                                    LOOKS[key], (FAST, FAST), [])
+            if image:
+                portraits[key] = _reference(image)
+                (folder / f"portrait-{key}.png").write_bytes(portraits[key])
+        god = planned["deity"] if planned["deity"] in LOOKS else {"gita": "krishna", "devi": "durga"}[planned["deity"]]
+        shots = planned["shots"] + [{"picture": "majestic darshan, blessing pose, facing the viewer, golden divine "
+                                     "light behind", "cast": [god], "move": "push_in", "effect": "petals"}]
+        paths, spare = [], None
+        for i, shot in enumerate(shots):
+            cast = "; ".join(LOOKS[c] for c in shot["cast"])
+            references = [portraits[c] for c in shot["cast"] if c in portraits]
+            prompt = (shot["picture"] + ". " + (f"Characters: {cast}. " if cast else "")
+                      + ("Keep each face and costume exactly as in the reference images. " if references else "")
+                      + STYLE)
+            models = (RICH, FAST, FAST) if i == 0 else (FAST, FAST, FAST)
+            image = checked_picture(prompt, shot["picture"] + ". " + cast, models, references)
+            if image:
+                path = folder / f"shot{i}.png"
+                path.write_bytes(image)
+                spare = path
+            elif spare and i not in (0, len(shots) - 1) and paths.count(None) == 0:
+                path = spare  # one weak shot may repeat the one before it
+                paths.append(None)
+            else:
+                raise RuntimeError(f"No acceptable picture for shot {i + 1}.")
+            paths.append(path)
+        paths = [p for p in paths if p]
+        scenes = [dict(s) for s in story["scenes"]] + [{"line": " ".join(verse.split("\n")), "verse": verse}]
+        for scene, shot, path in zip(scenes, shots, paths):
+            scene.update(image=str(path), move=shot["move"], effect=shot["effect"])
+        story = {**story, "scenes": scenes, "music": mood, "caption": story["caption"].rstrip() + "\n\n" + verse}
+        print(f"Cinematic pictures ready: {len(paths)} shots for {planned['deity']}.")
+    except (RuntimeError, ValueError, KeyError, TypeError, OSError, requests.RequestException) as exc:
+        print(f"::warning::Cinematic pictures unavailable, using the 2D style: {exc}")
+    return story
+
+
+def ready(story: dict) -> bool:
+    return all(s.get("image") and Path(s["image"]).exists() for s in story["scenes"])
+
+
+def camera(move: str, p: float) -> tuple[float, float, float]:
+    """Zoom and centre (as fractions of the picture) at eased progress p."""
+    zoom, x, y = 1.14, 0.5, 0.48
+    if move == "push_in":
+        zoom = 1.04 + 0.24 * p
+        y = 0.48 - 0.05 * p
+    elif move == "pull_out":
+        zoom = 1.30 - 0.24 * p
+        y = 0.43 + 0.05 * p
+    elif move in ("pan_left", "pan_right"):
+        zoom = 1.20
+        x = 0.5 + (0.08 - 0.16 * p) * (1 if move == "pan_left" else -1)
+    elif move in ("tilt_up", "tilt_down"):
+        zoom = 1.20
+        y = 0.5 + (0.08 - 0.16 * p) * (1 if move == "tilt_up" else -1)
+    return zoom, x, y
+
+
+def frame_of(image: Image.Image, move: str, p: float, t: float) -> Image.Image:
+    zoom, x, y = camera(move, p)
+    x += 0.004 * math.sin(t * 1.3)  # a slight hand-held float
+    y += 0.003 * math.sin(t * 1.9)
+    cw, ch = image.width / zoom, image.height / zoom
+    left = max(0.0, min(image.width - cw, image.width * x - cw / 2))
+    top = max(0.0, min(image.height - ch, image.height * y - ch / 2))
+    return image.transform((W, H), Image.Transform.AFFINE, (cw / W, 0, left, 0, ch / H, top), Image.Resampling.BICUBIC)
+
+
+def load(path: str) -> Image.Image:
+    """Fill the reel frame and sharpen a little, since the picture is smaller than the video."""
+    image = Image.open(path).convert("RGB")
+    scale = max(W / image.width, H / image.height)
+    image = image.resize((round(image.width * scale), round(image.height * scale)), Image.Resampling.LANCZOS)
+    left, top = (image.width - W) // 2, (image.height - H) // 2
+    return ImageEnhance.Sharpness(image.crop((left, top, left + W, top + H))).enhance(1.25)
+
+
+def _speck(kind: str) -> tuple[Image.Image, int, float, float]:
+    """One particle sprite, how many, and its sideways and downward speed in pixels per second."""
+    colour, size, count, vx, vy = {
+        "petals": ((255, 150, 60, 215), (26, 16), 26, 25, 130), "dust": ((255, 225, 170, 130), (9, 9), 55, 12, -18),
+        "embers": ((255, 140, 50, 220), (10, 10), 45, 18, -120), "rain": ((200, 215, 255, 120), (3, 48), 130, -60, 1250),
+        "snow": ((255, 255, 255, 200), (11, 11), 80, 20, 110), "fireflies": ((210, 255, 130, 230), (12, 12), 30, 15, -8),
+    }[kind]
+    sprite = Image.new("RGBA", (size[0] + 8, size[1] + 8))
+    ImageDraw.Draw(sprite).ellipse((4, 4, 4 + size[0], 4 + size[1]), fill=colour)
+    return sprite.filter(ImageFilter.GaussianBlur(1.6)), count, vx, vy
+
+
+def particles(frame: Image.Image, kind: str, t: float, seed: int) -> None:
+    if kind == "none":
+        return
+    sprite, count, vx, vy = _speck(kind)
+    rng = random.Random(seed)
+    for _ in range(count):
+        depth = rng.uniform(0.45, 1.5)
+        x = (rng.uniform(0, W) + vx * t * depth + 22 * math.sin(t * 1.7 + rng.uniform(0, 6))) % W
+        y = (rng.uniform(0, H) + vy * t * depth) % H
+        piece = sprite.resize((max(2, int(sprite.width * depth)), max(2, int(sprite.height * depth))))
+        if kind == "petals":
+            piece = piece.rotate(t * 90 * depth + x, expand=True)
+        frame.paste(piece, (int(x), int(y)), piece)
+
+
+def _shade() -> Image.Image:
+    """Darker edges and foot so the subject and the words stand out."""
+    small = Image.new("L", (108, 192), 255)
+    pixels = small.load()
+    for y in range(192):
+        for x in range(108):
+            edge = math.hypot((x - 54) / 76, (y - 90) / 122)
+            foot = max(0.0, (y - 128) / 64)
+            pixels[x, y] = int(255 * max(0.35, 1 - 0.45 * max(0.0, edge - 0.55) - 0.35 * foot))
+    return Image.merge("RGB", [small.resize((W, H), Image.Resampling.BILINEAR)] * 3)
+
+
+def _words(draw: ImageDraw.ImageDraw, text: str, y: float, size: int, colour) -> float:
+    """Centred text wrapped to the frame; returns where the next block may start."""
+    font = render.font(size, text)
+    rows: list[str] = []
+    for word in text.split():
+        if rows and draw.textlength(f"{rows[-1]} {word}", font=font) <= W - 150:
+            rows[-1] += f" {word}"
+        else:
+            rows.append(word)
+    for row in rows:
+        draw.text((W / 2, y), row, font=font, fill=colour, anchor="mm", stroke_width=4, stroke_fill=(12, 8, 6))
+        y += size * 1.45
+    return y
+
+
+def render_video(scenes: list[dict], title: str, durations: list[float], destination: Path) -> None:
+    shade = _shade()
+    proc = subprocess.Popen(["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24",
+                             "-s", f"{W}x{H}", "-r", str(FPS), "-i", "-", "-c:v", "libx264", "-preset", "veryfast",
+                             "-crf", "20", "-pix_fmt", "yuv420p", str(destination)], stdin=subprocess.PIPE)
+    previous = None
+    for index, (scene, seconds) in enumerate(zip(scenes, durations)):
+        picture = load(scene["image"])
+        words = (scene.get("caption") or scene["line"]).split()
+        chunks = [" ".join(words[i:i + 3]) for i in range(0, len(words), 3)]
+        frames = max(1, round(seconds * FPS))
+        for n in range(frames):
+            t = n / FPS
+            frame = frame_of(picture, scene["move"], render.ease(n / frames), t)
+            frame = ImageChops.multiply(frame, shade)
+            particles(frame, scene["effect"], t, index)
+            if previous is not None and t < 0.35:  # dissolve from the last shot
+                frame = Image.blend(previous, frame, t / 0.35)
+            clean = frame
+            frame = frame.copy()
+            draw = ImageDraw.Draw(frame)
+            if index == 0 and t < 2.8:
+                _words(draw, title, 250, 80, (255, 232, 190))
+            if scene.get("verse"):
+                y = 1330.0
+                for part in scene["verse"].split("\n"):
+                    y = _words(draw, part, y, 42, (255, 222, 150))
+            else:
+                _words(draw, chunks[min(len(chunks) - 1, int(n / frames * len(chunks)))], 1430, 58, (255, 250, 240))
+            proc.stdin.write(frame.tobytes())
+        previous = clean
+    proc.stdin.close()
+    if proc.wait():
+        raise RuntimeError("ffmpeg could not encode the video.")

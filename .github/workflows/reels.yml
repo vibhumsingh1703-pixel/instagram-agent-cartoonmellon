@@ -42,7 +42,8 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
-          ref: main  # a queued run must see the latest posting record
+          # scheduled runs use main so a queued run sees the latest posting record; a test run may use a branch
+          ref: ${{ inputs.dry_run && github.ref_name || 'main' }}
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
@@ -69,6 +70,7 @@ jobs:
           git checkout --orphan preview
           git rm -rfq --cached .
           git add -f out/reel.mp4
+          if [ -d out/art ]; then git add -f out/art; fi
           git -c user.name=github-actions[bot] -c user.email=41898282+github-actions[bot]@users.noreply.github.com commit -qm "Latest test reel"
           git push -f origin preview
       - name: Keep a copy of the video

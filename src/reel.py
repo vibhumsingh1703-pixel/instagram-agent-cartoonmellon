@@ -13,7 +13,7 @@ from pathlib import Path
 
 import requests
 
-from src import agent, noir, render, stage2d, toy3d, viral_research
+from src import agent, cinema, devotion, noir, render, stage2d, toy3d, viral_research
 from src.trend_research import research_instagram_trends
 
 LEDGER = agent.ROOT / "data/reels.json"
@@ -39,7 +39,7 @@ GENRES = {
 SCHEDULE_SLOTS = {"40 7 * * *": "15:00", "30 8 * * *": "15:00", "30 9 * * *": "15:00",
                   "10 12 * * *": "19:30", "0 13 * * *": "19:30", "55 13 * * *": "19:30",
                   "10 14 * * *": "19:30", "25 14 * * *": "19:30"}
-BUILD_SECONDS = 360  # roughly how long writing, voicing and drawing a reel takes
+BUILD_SECONDS = 600  # roughly how long writing, voicing and drawing a reel takes
 
 
 def slot_key(now: datetime, schedule_cron: str | None = None) -> str:
@@ -349,11 +349,17 @@ def build(story: dict, destination: Path, voiced: bool) -> None:
             voices, durations = narrate([s["line"] for s in story["scenes"]], work, genre_of(story))
         else:
             voices, durations = [], [max(2.2, len(s["line"]) / 13) for s in story["scenes"]]
-        if genre_of(story) == "town":
+        cinematic = cinema.ready(story)
+        if cinematic:
+            cinema.render_video(story["scenes"], story["title"], durations, work / "video.mp4")
+        elif genre_of(story) == "town":
             toy3d.render_video(story["scenes"], story["title"], durations, work / "video.mp4", story.get("number", 1))
         else:  # every other story uses the flat 2D night style
             noir.render_video(story["scenes"], story["title"], durations, work / "video.mp4", story.get("number", 1))
-        render.sound_bed(durations, work / "bed.wav")
+        if not cinematic:
+            render.sound_bed(durations, work / "bed.wav")
+        else:
+            devotion.music(story.get("music", "devotional"), sum(durations), work / "bed.wav")
         command = ["ffmpeg", "-y", "-loglevel", "error", "-i", str(work / "video.mp4"), "-i", str(work / "bed.wav")]
         filters, labels, start = [], "[1:a]", 0.0
         for i, voice in enumerate(voices):
@@ -429,6 +435,8 @@ def main() -> None:
         print(json.dumps({k: v for k, v in scene.items() if k not in ("characters", "background")}, ensure_ascii=False))
     OUTPUT.mkdir(exist_ok=True)
     video = OUTPUT / "reel.mp4"
+    if is_manual(idea):
+        story["music"] = "silent"  # the named song is added in the Instagram app
     build(story, video, voiced=True)
     if is_manual(idea):
         # Meta's Reels Publishing API cannot select licensed Instagram music-library tracks.

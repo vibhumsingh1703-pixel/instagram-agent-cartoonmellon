@@ -1,0 +1,64 @@
+import io
+import wave
+
+from PIL import Image
+
+from src import characters, cinema, devotion
+
+STORY = {"title": "t", "caption": "c", "scenes": [{"line": "एक"}, {"line": "दो"}, {"line": "तीन"}]}
+
+
+def _png():
+    buffer = io.BytesIO()
+    Image.new("RGB", (86, 153), (200, 120, 40)).save(buffer, "PNG")
+    return buffer.getvalue()
+
+
+def _setup(monkeypatch, tmp_path, verdict):
+    monkeypatch.setenv("CLOUDFLARE_ACCOUNT_ID", "a")
+    monkeypatch.setenv("CLOUDFLARE_API_TOKEN", "b")
+    monkeypatch.setattr(cinema.agent, "ROOT", tmp_path)
+    shot = {"picture": "Hanuman leaps", "cast": ["hanuman"], "move": "push_in", "effect": "dust"}
+    monkeypatch.setattr(cinema, "plan", lambda story: {"deity": "hanuman", "shots": [dict(shot) for _ in range(3)]})
+    monkeypatch.setattr(cinema, "paint", lambda *a: _png())
+    monkeypatch.setattr(cinema, "check", verdict)
+
+
+def test_checked_pictures_end_on_the_verse(monkeypatch, tmp_path):
+    _setup(monkeypatch, tmp_path, lambda *a: (True, ""))
+    story = cinema.direct(STORY)
+    assert cinema.ready(story) and len(story["scenes"]) == 4
+    assert story["scenes"][-1]["verse"] == characters.DEITIES["hanuman"][1]
+    assert story["music"] == "heroic" and characters.DEITIES["hanuman"][1] in story["caption"]
+
+
+def test_rejected_pictures_are_never_used(monkeypatch, tmp_path):
+    _setup(monkeypatch, tmp_path, lambda *a: (False, "extra arm"))
+    assert cinema.direct(STORY) == STORY
+
+
+def test_a_check_that_cannot_run_blocks_the_picture(monkeypatch, tmp_path):
+    def broken(*a):
+        raise RuntimeError("limit")
+
+    _setup(monkeypatch, tmp_path, broken)
+    assert not cinema.ready(cinema.direct(STORY))
+
+
+def test_every_deity_has_a_look_for_the_closing_shot():
+    for key in characters.DEITIES:
+        assert key in characters.LOOKS or key in ("gita", "devi")
+
+
+def test_music_is_as_long_as_the_reel(tmp_path):
+    for mood in [*devotion.MOODS, "silent"]:
+        devotion.music(mood, 3.0, tmp_path / "bed.wav")
+        with wave.open(str(tmp_path / "bed.wav")) as audio:
+            assert audio.getnframes() / audio.getframerate() >= 3.0
+
+
+def test_camera_stays_inside_the_picture():
+    image = Image.new("RGB", (cinema.W, cinema.H), (10, 200, 10))
+    for move in cinema.MOVES:
+        for p in (0.0, 1.0):
+            assert cinema.frame_of(image, move, p, 0.0).getpixel((0, 0)) == (10, 200, 10)
