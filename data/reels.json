@@ -90,8 +90,19 @@
       "idea": "A village where one extra shadow appears in every family photo",
       "title": "गाँव की तस्वीर का अजीब रहस्य",
       "media_id": "17886694809631610",
+      "score": 1,
+      "published_at": "2026-12-26T14:54:00.266863+05:30",
+      "likes": 1,
+      "comments": 0
+    },
+    {
+      "slot": "2026-12-26-19:30-manual",
+      "genre": "mythology",
+      "idea": "Why Hanuman was reminded of his strength before leaping across the ocean",
+      "title": "हनुमान जी की शक्ति का रहस्य",
+      "manual": true,
       "score": 0,
-      "published_at": "2026-12-26T14:54:00.266863+05:30"
+      "published_at": "2026-12-26T19:27:37.013286+05:30"
     }
   ]
 }
