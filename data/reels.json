@@ -79,8 +79,19 @@
       "idea": "A lazy cartoon character's alarm reacts to New Year resolutions",
       "title": "नया साल और पाँच मिनट",
       "media_id": "18123581107996842",
+      "score": 3,
+      "published_at": "2026-12-25T19:24:00.198483+05:30",
+      "likes": 3,
+      "comments": 0
+    },
+    {
+      "slot": "2026-12-26-15:00",
+      "genre": "horror",
+      "idea": "A village where one extra shadow appears in every family photo",
+      "title": "गाँव की तस्वीर का अजीब रहस्य",
+      "media_id": "17886694809631610",
       "score": 0,
-      "published_at": "2026-12-25T19:24:00.198483+05:30"
+      "published_at": "2026-12-26T14:54:00.266863+05:30"
     }
   ]
 }
