@@ -5,13 +5,30 @@
   "timezone": "Asia/Kolkata",
   "publishing_provider": "meta_instagram_unified_login_api",
   "content_pillars": [
-    "original AI-generated short stories",
-    "mystery and fantasy with emotional twists",
-    "relatable imaginative what-if scenarios"
+    "Ramayana",
+    "Mahabharata",
+    "Bhagavad Gita",
+    "Puranas and stories of the Deities",
+    "Bhakti and Hindu spiritual wisdom"
   ],
-  "voice": "cinematic, suspenseful, accessible, warm, concise, and curiosity-driven",
-  "audience": "general audience; keep stories family-friendly",
-  "format": "single illustrated Instagram feed post with a story caption",
-  "posting_frequency": "one post per day",
-  "default_hashtags": ["#CartoonMellon", "#ShortStories", "#MicroFiction", "#StoryTime", "#AIFiction"]
+  "voice": "cinematic, reverent, emotionally engaging, accessible Hindi storytelling with a clear spiritual takeaway",
+  "audience": "general audience; respectful, family-friendly Hindu scripture and spirituality education",
+  "format": "short animated Hindi Instagram Reel with narrated scenes, cinematic pacing, captions and source-aware description",
+  "posting_frequency": "two Reels per day at the existing scheduled slots",
+  "editorial_rules": [
+    "Prioritize the Ramayana, Mahabharata, Bhagavad Gita, Puranas, Upanishadic ideas and bhakti traditions.",
+    "Distinguish scripture-based accounts, regional retellings and later popular interpretations where relevant.",
+    "Never invent shlokas, chapter/verse references, quotations or claims of historical certainty.",
+    "Do not present a contested interpretation as the only Hindu view; use careful wording when traditions differ.",
+    "Explain the spiritual or ethical takeaway without preaching or mocking any belief.",
+    "Do not use current viral trends to select unrelated topics."
+  ],
+  "default_hashtags": [
+    "#CartoonMellon",
+    "#HinduWisdom",
+    "#Ramayana",
+    "#Mahabharata",
+    "#BhagavadGita",
+    "#SanatanDharma"
+  ]
 }
