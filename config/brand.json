@@ -1,6 +1,6 @@
 {
   "account": "cartoonmellon",
-  "brand_name": "CartoonMellon",
+  "brand_name": "Sanatan Stories",
   "account_type": "creator",
   "timezone": "Asia/Kolkata",
   "publishing_provider": "meta_instagram_unified_login_api",
@@ -24,11 +24,12 @@
     "Do not use current viral trends to select unrelated topics."
   ],
   "default_hashtags": [
-    "#CartoonMellon",
+    "#SanatanStories",
     "#HinduWisdom",
     "#Ramayana",
     "#Mahabharata",
     "#BhagavadGita",
     "#SanatanDharma"
-  ]
+  ],
+  "tagline": "Ancient Wisdom. Timeless Stories."
 }
