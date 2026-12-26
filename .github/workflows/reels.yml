@@ -42,7 +42,8 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
-          ref: main  # a queued run must see the latest posting record
+          # a queued run must see the latest posting record; a manual test may run a branch
+          ref: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run && github.ref_name || 'main' }}
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"

@@ -6,6 +6,7 @@ import json
 import os
 import re
 import subprocess
+import sys
 import tempfile
 import time
 from datetime import datetime, timedelta, timezone
@@ -13,7 +14,8 @@ from pathlib import Path
 
 import requests
 
-from src import agent, noir, render, stage2d, toy3d, viral_research
+from src import agent, noir, render, stage2d, viral_research
+from src.town3d import cast, film, props, score, text, world
 from src.trend_research import research_instagram_trends
 
 LEDGER = agent.ROOT / "data/reels.json"
@@ -26,12 +28,17 @@ VOICES = {"town": "en-us-mako", "science": "Algenib"}
 DEFAULT_VOICE = "Charon"
 TTS_STYLE = ("A deep-voiced male storyteller: energetic, dramatic and full of emotion, with suspense, "
              "wonder and punchy emphasis that follow the meaning of the line. Brisk pace, with a clear pause between lines.")
+TOWN_STYLE = ("A young, lively English narrator telling a viral story: fast, playful and dramatic, leaning into every "
+              "surprise, with only very short pauses between lines.")
 GENRES = {
-    "horror": "a family-friendly Indian village mystery with a chill ending; no gore, no death shown",
+    "horror": "a family-friendly Indian village mystery with something magical or monstrous in it (a cursed object, a friendly-scary creature, a secret power) and a chill ending; no gore, no death shown",
     "mythology": "a respectful retelling of a well-known Puranic or epic tale, faithful to the traditional story",
-    "town": "an 'In this town' tale, entirely in English; the first line and the title begin with 'In this town'; it is about a snowy little town with one strange rule, told by a boy called Milo who lives there, with his friend Ruby, the neighbour Mr. Hale or Grandpa Otis when the story needs them; always call people by these names (in the story, hero is Milo, friend is Ruby, adult is Mr. Hale, elder is Grandpa Otis); never mention blocks, plastic, toys, any game or brand",
+    "town": ("an 'In this town' tale, entirely in English; the title begins with 'In this town'; a bright, colourful "
+             "town with one magical rule (magic pills, superpowers, monsters, a magic sword, portals, curses, wishes), "
+             "told in first person by Milo, a boy who lives there; name everyone; never mention blocks, plastic, toys, "
+             "any game or brand"),
     "science": "a surprising science fact told as a mini story; use only well-established textbook science and no health advice",
-    "trending": "a light everyday what-if or relatable comedy inspired by a current harmless trend; no news, politics or real people",
+    "trending": "a light what-if comedy with a magical twist (a pill, a superpower, a tiny monster, a talking object), inspired by a current harmless trend; no news, politics or real people",
 }
 
 
@@ -39,7 +46,7 @@ GENRES = {
 SCHEDULE_SLOTS = {"40 7 * * *": "15:00", "30 8 * * *": "15:00", "30 9 * * *": "15:00",
                   "10 12 * * *": "19:30", "0 13 * * *": "19:30", "55 13 * * *": "19:30",
                   "10 14 * * *": "19:30", "25 14 * * *": "19:30"}
-BUILD_SECONDS = 360  # roughly how long writing, voicing and drawing a reel takes
+BUILD_SECONDS = 600  # roughly how long writing, voicing and drawing a reel takes
 
 
 def slot_key(now: datetime, schedule_cron: str | None = None) -> str:
@@ -127,19 +134,34 @@ def next_topic(reels: list[dict], today: str, genre: str) -> dict | None:
     return next((t for t in topics if t["genre"] == genre and t["idea"] not in used and t["until"] >= today), None)
 
 
+HOOKS = ("HOOKS: one hook at the start is not enough. Write 4 to 5 hooks spread through the whole reel (roughly the "
+         "first line, then every 2-3 lines, and one just before the end). Each opens a new question: a surprise, a "
+         "broken rule, a secret, a danger or a 'but then...'. The story must answer what it raises; never fake it. "
+         'Mark those scenes "hook": true. ')
+
+
+def town_fields() -> str:
+    """What the 3D town needs for every scene."""
+    people = "; ".join(f"{key} = {v['name']}, {v['about']}" for key, v in cast.CAST.items())
+    return (
+        "Also return palette: 6 bright #rrggbb colours for the town's landmark wall and planet, fitting this story. "
+        "THE PICTURES MUST SHOW THE SCRIPT: every scene draws exactly what its line says. For every scene also return: "
+        "set (" + ", ".join(world.SETS) + "); shot (" + ", ".join(film.SHOTS) + "; never the same twice in a row); "
+        "people (0-3 of {who, do, face}; who is one of: " + people + "; do is one of " + ", ".join(cast.ACTIONS)
+        + "; face is one of " + ", ".join(cast.FACES) + "); props (0-3 of {item, color, text for a sign, mood "
+        "happy/angry/sleepy for creatures, open true for a door or chest that opens}; item is one of "
+        + ", ".join(props.ITEMS) + "); pill (a punchy on-screen label of 1-3 words such as THE RULE or DAY 7, on most "
+        "scenes, not all); pill_color (" + ", ".join(text.PILLS) + "); bubble (only when a character speaks aloud, "
+        "under 8 words); fx (" + ", ".join(film.FX) + "); fx_color; music (" + ", ".join(film.MUSIC) + "); sfx ("
+        + ", ".join(film.SFX) + "). Scene 1 uses set planet (no people; give pill and pill2) or aerial, to show the "
+        "whole world. Use at least 4 different sets, include a magical item or creature in at least half the scenes, "
+        "and use prop or face shots for reveals. ")
+
+
 def scene_fields(genre: str) -> str:
     """What the drawing code needs for every scene."""
     if genre == "town":
-        return ("For every scene also return: stage (" + ", ".join(toy3d.STAGES) + "; use at least two); shot ("
-                + ", ".join(toy3d.SHOTS) + "; never the same twice in a row, and the first is close); people (1-2 of "
-                + ", ".join(toy3d.CAST) + "; hero is the narrator and comes first; include friend, adult or elder "
-                "whenever the story involves someone else, so most scenes show two people); mood ("
-                + ", ".join(toy3d.MOODS) + "); action (" + ", ".join(toy3d.ACTIONS) + "). THE PICTURES MUST SHOW THE "
-                "SCRIPT: pick the stage where the line happens, the action it describes, and give props (1-3 of {item, "
-                "place (" + ", ".join(toy3d.PLACES) + "), motion (" + ", ".join(toy3d.PROP_MOTIONS) + "), color "
-                "(optional #rrggbb)}) for the things the line mentions. item is one of " + ", ".join(toy3d.ITEMS)
-                + ". If something important is not listed, give it a new item name plus blocks: 2-12 boxes {v: [x, y, z, "
-                "width, height, depth], color} with y up from the floor, the whole object about 2 units big. ")
+        return town_fields()
     return (
         "THE PICTURES MUST SHOW THE SCRIPT. Each scene is drawn from your description, so for every line pick the "
         "place where it happens, who is there, what they are doing and feeling, and draw every important thing the "
@@ -158,27 +180,69 @@ def scene_fields(genre: str) -> str:
         "v = [x1, y1, x2, y2, ...]. Make such drawings clear and recognisable. ")
 
 
-def write_story(genre: str, reels: list[dict], trends: str | None, idea: str | None = None) -> dict:
+def pending_part(reels: list[dict]) -> dict | None:
+    """The town reel that ended on PART 2?, if its second half has not been posted."""
+    last = next((r for r in reversed(reels) if r.get("genre") == "town"), None)
+    return last if last and last.get("part") == 1 and last.get("lines") else None
+
+
+def story_prompt(genre: str, reels: list[dict], trends: str | None, idea: str | None = None,
+                 previous: dict | None = None) -> str:
     best = sorted(reels, key=lambda r: r.get("score", 0), reverse=True)[:3]
     language = "simple English only, with no Hindi" if genre == "town" else "Hindi (Devanagari)"
-    prompt = (
-        f"Write one standalone Instagram reel story in {language}: {GENRES[genre]}. Original wording, no "
-        f"copyrighted characters. Give every person in the story a fitting proper name. Return JSON: title (max 6 words), caption ({language} hook, one genuine question about the story, "
-        "the line 'Story, art and voiceover are AI-assisted', 3-5 relevant hashtags), scenes (6-7 items, each with line: one spoken sentence "
-        f"of 6-14 words). The first line is a strong hook and the last is the twist. "
-        + scene_fields(genre) +
-        "Follow Instagram monetization and recommendation rules: no engagement bait (never ask to comment a word, like, "
-        "share, tag or follow), no clickbait, gore, self-harm, hate, sexual content, real people, medical or financial "
-        "claims. Make the plot, setting and twist clearly different from earlier ones. Total spoken text under 480 characters. Do not repeat these titles: "
+    size = ("14-17 items, each with line: one short spoken sentence of 4-12 words; 850-1100 characters spoken in total"
+            if genre == "town" else
+            "10-12 items, each with line: one spoken sentence of 5-12 words; 600-850 characters spoken in total")
+    part = ""
+    if previous:
+        part = ("This is PART 2. Part 1 ended on a cliffhanger; its title was " + json.dumps(previous["title"])
+                + " and it said: " + json.dumps(previous["lines"], ensure_ascii=False) + ". Continue from that exact "
+                "moment with the same people and rule, open by reminding viewers what happened in one gripping line, "
+                "and give a satisfying ending. ")
+    elif genre == "town":
+        part = "This is part 1 of 2: end on a real cliffhanger that part 2 will resolve. "
+    return (
+        f"Write one Instagram reel story in {language}: {GENRES[genre]}. Original wording, no copyrighted characters. "
+        f"Give every person a fitting proper name. Return JSON: title (max 6 words), caption ({language} hook, one "
+        "genuine question about the story, the line 'Story, art and voiceover are AI-assisted', 3-5 relevant "
+        f"hashtags), scenes ({size}). " + part + HOOKS + scene_fields(genre)
+        + "Follow Instagram monetization and recommendation rules: no engagement bait (never ask to comment a word, "
+        "like, share, tag or follow), no clickbait, gore, self-harm, hate, sexual content, real people, medical or "
+        "financial claims. Pills and potions in stories are clearly magical, never real medicine. Make the plot, "
+        "setting and twists clearly different from earlier ones. Do not repeat these titles: "
         + json.dumps([r["title"] for r in reels[-30:]], ensure_ascii=False)
         + ". Best performing so far: " + json.dumps([r["title"] for r in best], ensure_ascii=False)
-        + "\nThe first line must be a scroll-stopping hook of at most 10 words that opens a curiosity gap the story "
-        "really answers. "
-        + (f"Build the story on this planned topic: {idea}. " if idea else
+        + "\nThe first line must be a scroll-stopping hook of at most 10 words. "
+        + ("" if previous else f"Build the story on this planned topic: {idea}. " if idea else
            "Build the story on a theme, season, festival or format that is trending now, using the hints below; "
            "skip hints about news, politics, sport results, brands or real people. ")
         + (f"\nTrend hints (inspiration only):\n{trends}" if trends else "")
     )
+
+
+def write_story(genre: str, reels: list[dict], trends: str | None, idea: str | None = None,
+                previous: dict | None = None) -> dict:
+    """Ask for a story, and ask again if it comes back broken or short of hooks."""
+    prompt = story_prompt(genre, reels, trends, idea, previous)
+    problem = ""
+    for draft in range(3):
+        story = ask_gemini(prompt + problem)
+        try:
+            story = validate(story, genre)
+            hooks = sum(bool(s.get("hook")) for s in story["scenes"])
+            if draft < 2 and hooks < 4:
+                raise ValueError(f"Only {hooks} scenes are hooks; write 4 to 5.")
+            if draft < 2 and genre == "town" and len(story["scenes"]) < 12:
+                raise ValueError("Too few scenes; write 14 to 17.")
+            return story
+        except ValueError as exc:
+            if draft == 2:
+                raise
+            problem = f"\nYour last draft was rejected: {exc} Fix that."
+    raise RuntimeError("No story.")
+
+
+def ask_gemini(prompt: str) -> dict:
     for attempt in range(5):
         response = requests.post(
             f"https://generativelanguage.googleapis.com/v1beta/models/{agent.GEMINI_MODEL}:generateContent",
@@ -192,12 +256,12 @@ def write_story(genre: str, reels: list[dict], trends: str | None, idea: str | N
         time.sleep(30 * (attempt + 1))
     if not response.ok:
         raise RuntimeError(f"Gemini story generation failed (HTTP {response.status_code}).")
-    return validate(json.loads(response.json()["candidates"][0]["content"]["parts"][0]["text"]))
+    return json.loads(response.json()["candidates"][0]["content"]["parts"][0]["text"])
 
 
-def validate(story: dict) -> dict:
+def validate(story: dict, genre: str = "") -> dict:
     scenes = story.get("scenes") or []
-    if not (story.get("title") and story.get("caption") and 4 <= len(scenes) <= 9):
+    if not (story.get("title") and story.get("caption") and 4 <= len(scenes) <= 20):
         raise ValueError("Story is incomplete.")
     for scene in scenes:
         if not str(scene.get("line", "")).strip():
@@ -206,32 +270,29 @@ def validate(story: dict) -> dict:
             if scene.get(text):
                 scene[text] = re.sub(r"(?i)block[ _-]?(boy|girl)", lambda m: "Milo" if m[1].lower() == "boy" else "Ruby",
                                      str(scene[text]))
+        if genre == "town":
+            continue
         if scene.get("background") not in render.BACKGROUNDS:
             scene["background"] = "village_night"
         for key, allowed in (("who", noir.PEOPLE), ("time", noir.TIMES), ("plate", noir.PLATES)):
             if scene.get(key) not in allowed:
                 scene.pop(key, None)
-        if story.get("genre") == "town" or "stage" in scene:
-            for key, allowed in (("stage", toy3d.STAGES), ("mood", toy3d.MOODS), ("action", toy3d.ACTIONS)):
-                if scene.get(key) not in allowed:
-                    scene[key] = allowed[0]
-            scene["people"] = [c for c in scene.get("people", []) if c in toy3d.CAST][:2] or ["hero"]
-            if story.get("genre") == "town" and scene.get("shot") not in toy3d.SHOTS:
-                scene["shot"] = "medium"
-        if "stage" not in scene and scene.get("shot") not in noir.SHOTS:
+        if scene.get("shot") not in noir.SHOTS:
             scene["shot"] = "house"
         scene["characters"] = [c for c in scene.get("characters", []) if c in render.CHARACTERS][:2] or ["man"]
-    cast = {str(p.get("name")): p for p in story.get("cast") or [] if isinstance(p, dict)}
+    if genre == "town":
+        story["scenes"] = scenes = [film.normalize(scene) for scene in scenes]
+    named = {str(p.get("name")): p for p in story.get("cast") or [] if isinstance(p, dict)}
     for scene in scenes:
         if "setting" not in scene:
             continue
         people = [p for p in scene.get("people") or [] if isinstance(p, dict)]
-        scene["people"] = [{**cast.get(str(p.get("name")), {}), **p} for p in people]
+        scene["people"] = [{**named.get(str(p.get("name")), {}), **p} for p in people]
         for person in scene["people"]:  # an unknown age or gender must not stop the drawing
             if person.get("age") not in stage2d.AGES:
                 person["age"] = "adult"
         scene["props"] = [p for p in scene.get("props") or [] if isinstance(p, dict)]
-    if sum(len(s["line"]) for s in scenes) > 700:
+    if sum(len(s["line"]) for s in scenes) > (1500 if genre == "town" else 1100):
         raise ValueError("Story is too long.")
     return story
 
@@ -244,7 +305,8 @@ def speak(text: str, destination: Path, model: str, voice: str) -> float:
             headers={"x-goog-api-key": agent.GEMINI_API_KEY},
             json={"model": model,
                   "input": [{"type": "user_input", "content": [{"type": "text", "text": text,
-                                                           "annotations": [{"type": "speech_metadata", "style": TTS_STYLE}]}]}],
+                                                           "annotations": [{"type": "speech_metadata",
+                                                           "style": TOWN_STYLE if voice in ("en-us-mako", "Puck") else TTS_STYLE}]}]}],
                   "response_format": {"type": "audio"},
                   "generation_config": {"speech_config": [{"voice": voice}]}},
             timeout=180,
@@ -284,6 +346,89 @@ def find_pauses(audio: Path) -> list[float]:
     starts = [float(v) for v in re.findall(r"silence_start: ([0-9.]+)", log)]
     ends = [float(v) for v in re.findall(r"silence_end: ([0-9.]+)", log)]
     return [(a + b) / 2 for a, b in zip(starts, ends)]
+
+
+def find_silences(audio: Path) -> list[tuple[float, float]]:
+    log = subprocess.run(["ffmpeg", "-i", str(audio), "-af", "silencedetect=noise=-35dB:d=0.12", "-f", "null", "-"],
+                         capture_output=True, text=True, check=True).stderr
+    starts = [float(v) for v in re.findall(r"silence_start: ([0-9.]+)", log)]
+    ends = [float(v) for v in re.findall(r"silence_end: ([0-9.]+)", log)]
+    return list(zip(starts, ends))
+
+
+def voiced_spans(start: float, end: float, silences: list[tuple[float, float]]) -> list[tuple[float, float]]:
+    """The parts of a stretch of narration where somebody is speaking."""
+    spans, at = [], start
+    for a, b in silences:
+        if b <= at or a >= end:
+            continue
+        if a > at:
+            spans.append((at, a))
+        at = max(at, b)
+    if at < end:
+        spans.append((at, end))
+    return spans
+
+
+def align_scenes(lines: list[str], total: float, silences: list[tuple[float, float]]) -> list[float]:
+    """Scene lengths for one narration: pick, in order, the pauses that best fit the amount of speech per line."""
+    spoken = voiced_spans(0.0, total, silences)
+    speech = sum(b - a for a, b in spoken) or total
+    size = sum(len(line) for line in lines) or 1
+
+    def moment(share: float) -> float:  # when this share of the speech has been said
+        left = share * speech
+        for a, b in spoken:
+            if left <= b - a:
+                return a + left
+            left -= b - a
+        return total
+
+    expected, done = [], 0
+    for line in lines[:-1]:
+        done += len(line)
+        expected.append(moment(done / size))
+    # candidates: every pause (longer ones are likelier line breaks), or the estimate itself at a cost
+    best = {0.0: (0.0, [])}
+    for target in expected:
+        choices = [(b - 0.06, -1.5 * min(b - a, 0.6)) for a, b in silences if abs(b - target) < 3.0 and 0 < a]
+        choices.append((target, 1.5))
+        step = {}
+        for cut, bonus in choices:
+            options = [(cost + (cut - target) ** 2 + bonus, path) for last, (cost, path) in best.items()
+                       if cut > last + 0.6]
+            if options:
+                cost, path = min(options, key=lambda o: o[0])
+                step[cut] = (cost, [*path, cut])
+        if not step:
+            cut = max(best) + 0.7
+            step = {cut: (best[max(best)][0], [*best[max(best)][1], cut])}
+        best = step
+    cuts = [0.0, *min(best.values(), key=lambda v: v[0])[1]]
+    cuts.append(max(total + 0.6, cuts[-1] + 0.8))
+    return [b - a for a, b in zip(cuts, cuts[1:])]
+
+
+def word_timings(lines: list[str], durations: list[float], silences: list[tuple[float, float]]) -> list[list]:
+    """(word, start, end) for every caption, relative to its own scene."""
+    result, start = [], 0.0
+    for line, duration in zip(lines, durations):
+        words = film.spoken_words(line)
+        spans = voiced_spans(start, start + duration, silences) or [(start, start + duration)]
+        speech = sum(b - a for a, b in spans)
+        weights = [len(w) + 2 for w in words]
+        total, said, timed = sum(weights) or 1, 0.0, []
+        for word, weight in zip(words, weights):
+            left = speech * said / total
+            for a, b in spans:
+                if left < b - a:
+                    break
+                left -= b - a
+            said += weight
+            timed.append((word, max(0.0, a + left - start), max(0.0, a + left - start) + speech * weight / total))
+        result.append(timed)
+        start += duration
+    return result
 
 
 def narrate(lines: list[str], work: Path, genre: str) -> tuple[list[Path], list[float]]:
@@ -330,10 +475,17 @@ def build(story: dict, destination: Path, voiced: bool) -> None:
         else:
             voices, durations = [], [max(2.2, len(s["line"]) / 13) for s in story["scenes"]]
         if genre_of(story) == "town":
-            toy3d.render_video(story["scenes"], story["title"], durations, work / "video.mp4", story.get("number", 1))
+            lines = [s["line"] for s in story["scenes"]]
+            words = None
+            if len(voices) == 1:  # one narration: cut and caption it by its own pauses
+                silences = find_silences(voices[0])
+                durations = align_scenes(lines, sum(durations) - 0.6, silences)
+                words = word_timings(lines, durations, silences)
+            film.render_video(story, durations, work / "video.mp4", words)
+            score.soundtrack(story["scenes"], durations, work / "bed.wav")
         else:  # every other story uses the flat 2D night style
             noir.render_video(story["scenes"], story["title"], durations, work / "video.mp4", story.get("number", 1))
-        render.sound_bed(durations, work / "bed.wav")
+            render.sound_bed(durations, work / "bed.wav")
         command = ["ffmpeg", "-y", "-loglevel", "error", "-i", str(work / "video.mp4"), "-i", str(work / "bed.wav")]
         filters, labels, start = [], "[1:a]", 0.0
         for i, voice in enumerate(voices):
@@ -342,7 +494,7 @@ def build(story: dict, destination: Path, voiced: bool) -> None:
             labels += f"[a{i}]"
             start += durations[i]
         if voices:
-            filters.append(f"{labels}amix=inputs={len(voices) + 1}:normalize=0[out]")
+            filters.append(f"{labels}amix=inputs={len(voices) + 1}:normalize=0,alimiter=limit=0.95[out]")
             command += ["-filter_complex", ";".join(filters), "-map", "0:v", "-map", "[out]"]
         command += ["-c:v", "copy", "-c:a", "aac", "-ar", "44100", "-b:a", "128k", "-shortest",
                     "-movflags", "+faststart", str(destination)]
@@ -391,19 +543,22 @@ def main() -> None:
         print(f"Waiting for the {slot} slot.")
         time.sleep(wait_seconds(now, slot))
         subprocess.run(["git", "pull", "--rebase", "origin", agent.BRANCH], cwd=agent.ROOT, check=True)
-        now = datetime.now(agent.TZ)
+        sys.stdout.flush()  # start again so the newest code draws this reel
+        os.execv(sys.executable, [sys.executable, "-m", "src.reel"])
     ledger = agent.read_json(LEDGER, {"reels": []})
     if not dry_run and any(r["slot"] == slot for r in ledger["reels"]):
         print(f"Already posted for {slot}; skipping.")
         return
     refresh_scores(ledger)
     genre = (os.getenv("GENRE") if dry_run else "") or choose_genre(ledger["reels"])
-    topic = next_topic(ledger["reels"], now.date().isoformat(), genre)
+    previous = pending_part(ledger["reels"]) if genre == "town" else None
+    topic = None if previous else next_topic(ledger["reels"], now.date().isoformat(), genre)
     idea = topic["idea"] if topic else None
     brief = f"{idea}. Use this exact first line: {topic['hook']}" if topic and topic.get("hook") else idea
     trends = (research_instagram_trends() or "") + viral_research.research(user_id, genre)
-    story = write_story(genre, ledger["reels"], trends or None, brief)
+    story = write_story(genre, ledger["reels"], trends or None, brief, previous)
     story["genre"], story["number"] = genre, len(ledger["reels"]) + 1
+    story["part"] = 2 if previous else 1
     for scene in story["scenes"]:  # the run log shows what each line was drawn as
         print(json.dumps({k: v for k, v in scene.items() if k not in ("characters", "background")}, ensure_ascii=False))
     OUTPUT.mkdir(exist_ok=True)
@@ -413,7 +568,11 @@ def main() -> None:
     print(json.dumps({"genre": genre, "title": story["title"], "dry_run": dry_run}, ensure_ascii=False))
     if dry_run:
         return
-    ledger["reels"].append({"slot": slot, "genre": genre, "idea": idea, "title": story["title"], "media_id": media_id, "score": 0, "published_at": now.isoformat()})
+    entry = {"slot": slot, "genre": genre, "idea": idea, "title": story["title"], "media_id": media_id, "score": 0,
+             "published_at": now.isoformat()}
+    if genre == "town":
+        entry.update(part=story["part"], lines=[s["line"] for s in story["scenes"]])
+    ledger["reels"].append(entry)
     agent.write_json(LEDGER, ledger)
     subprocess.run(["git", "add", "data/reels.json"], cwd=agent.ROOT, check=True)
     subprocess.run(["git", "-c", "user.name=github-actions[bot]", "-c",

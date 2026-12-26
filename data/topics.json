@@ -7,18 +7,6 @@
    "hook": "आज रात कोई दरवाज़ा मत खोलना।"
   },
   {
-   "genre": "town",
-   "idea": "In this town, on our 15th birthday we have to choose a superpower",
-   "until": "2027-03-31",
-   "hook": "In this town, you pick a superpower at fifteen."
-  },
-  {
-   "genre": "town",
-   "idea": "In this town, the 31st of December never ends",
-   "until": "2026-12-31",
-   "hook": "In this town, December 31st never ends."
-  },
-  {
    "genre": "science",
    "idea": "Why we do not feel the Earth racing around the Sun all year",
    "until": "2027-01-05",
@@ -46,24 +34,6 @@
    "genre": "horror",
    "idea": "Three rules for the last bus home, and the third one is broken",
    "hook": "आखिरी बस के तीन नियम याद रखना।",
-   "until": "2027-03-31"
-  },
-  {
-   "genre": "town",
-   "idea": "Everyone parties on New Year's Eve except one kid who keeps practising, and it pays off",
-   "hook": "In this town, everybody parties except me.",
-   "until": "2027-01-05"
-  },
-  {
-   "genre": "town",
-   "idea": "Every lie appears above your head, until one person shows nothing at all",
-   "hook": "In this town, your lies float above you.",
-   "until": "2027-03-31"
-  },
-  {
-   "genre": "town",
-   "idea": "Everyone gets one rewind button for their whole life",
-   "hook": "In this town, you can rewind only once.",
    "until": "2027-03-31"
   },
   {
@@ -118,6 +88,48 @@
    "genre": "trending",
    "idea": "What if your phone battery and your own energy were swapped",
    "hook": "अगर आपकी बैटरी सिर्फ़ दो प्रतिशत हो?",
+   "until": "2027-03-31"
+  },
+  {
+   "genre": "town",
+   "idea": "On New Year's Eve everyone parties, but one kid keeps training with a glowing sword, because at midnight the monsters come",
+   "hook": "In this town, everybody parties except me.",
+   "until": "2027-01-05"
+  },
+  {
+   "genre": "town",
+   "idea": "On your thirteenth birthday a magic pill decides your superpower, and yours is a colour nobody has seen",
+   "hook": "In this town, one pill decides your life.",
+   "until": "2027-03-31"
+  },
+  {
+   "genre": "town",
+   "idea": "Every child's shadow is a monster that wakes up at sixteen",
+   "hook": "In this town, your shadow is not yours.",
+   "until": "2027-03-31"
+  },
+  {
+   "genre": "town",
+   "idea": "A monster knocks every Friday and someone has to open the door",
+   "hook": "In this town, a monster knocks every Friday.",
+   "until": "2027-03-31"
+  },
+  {
+   "genre": "town",
+   "idea": "Only one person in town can lift the magic sword, and it chooses the wrong kid",
+   "hook": "In this town, the sword picks its owner.",
+   "until": "2027-03-31"
+  },
+  {
+   "genre": "town",
+   "idea": "The mayor sells dreams in bottles, until one dream breaks out",
+   "hook": "In this town, you can buy a dream.",
+   "until": "2027-03-31"
+  },
+  {
+   "genre": "town",
+   "idea": "Your lies float above your head, until one person shows nothing at all",
+   "hook": "In this town, your lies float above you.",
    "until": "2027-03-31"
   }
  ]
