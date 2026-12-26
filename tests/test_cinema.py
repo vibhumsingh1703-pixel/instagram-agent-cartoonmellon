@@ -3,7 +3,7 @@ import wave
 
 from PIL import Image
 
-from src import characters, cinema, devotion
+from src import characters, cinema, devotion, effects
 
 STORY = {"title": "t", "caption": "c", "scenes": [{"line": "एक"}, {"line": "दो"}, {"line": "तीन"}]}
 
@@ -62,3 +62,18 @@ def test_camera_stays_inside_the_picture():
     for move in cinema.MOVES:
         for p in (0.0, 1.0):
             assert cinema.frame_of(image, move, p, 0.0).getpixel((0, 0)) == (10, 200, 10)
+
+
+def test_water_only_changes_below_the_horizon():
+    picture = Image.new("RGB", (cinema.W, cinema.H), (30, 60, 120))
+    picture.paste((220, 180, 90), (0, 0, cinema.W, 900))
+    surface = effects.Surface(picture, water_top=0.6, light=(0.5, 0.2))
+    wet = surface.water(surface.picture, 1.0)
+    assert wet.getpixel((10, 100)) == surface.picture.getpixel((10, 100))
+    assert wet.tobytes() != surface.picture.tobytes()
+    assert surface.air(surface.relight(0.5), 0.5).size == (cinema.W, cinema.H)
+
+
+def test_nonsense_water_and_light_positions_are_ignored():
+    assert cinema._hints({"water_top": 0.1, "light": [3, "a"]}) == {}
+    assert cinema._hints({"water_top": 0.7, "light": [0.5, 0.2]}) == {"water_top": 0.7, "light": (0.5, 0.2)}

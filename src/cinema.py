@@ -20,15 +20,17 @@ from pathlib import Path
 import requests
 from PIL import Image, ImageChops, ImageDraw, ImageEnhance, ImageFilter
 
-from src import agent, render
+from src import agent, effects, render
 from src.characters import DEITIES, LOOKS
 
 W, H, FPS = render.W, render.H, 30
 SIZE = (864, 1536)  # what the picture model draws
 FAST, RICH = "@cf/black-forest-labs/flux-2-klein-4b", "@cf/black-forest-labs/flux-2-klein-9b"
-STYLE = ("Photoreal cinematic 3D animated feature film still, detailed skin, fur, cloth and gold, soft shadows, "
-         "warm key light with rim light, volumetric atmosphere, shallow depth of field, rich realistic background, "
-         "vertical composition. No text, no letters, no watermark, no border.")
+STYLE = ("Photoreal cinematic 3D animated feature film still, path traced: soft shadows, ambient occlusion, "
+         "subsurface scattering in skin and ears, fine normal-mapped detail in fur, cloth, stone and gold, varied "
+         "surface roughness, Fresnel rim light, volumetric light shafts, true reflections and caustics on any water, "
+         "warm key light, shallow depth of field, rich realistic background, vertical composition. "
+         "No text, no letters, no watermark, no border.")
 MOVES = ("push_in", "pull_out", "pan_left", "pan_right", "tilt_up", "tilt_down")
 EFFECTS = ("petals", "dust", "embers", "rain", "snow", "fireflies", "none")
 
@@ -90,7 +92,7 @@ def paint(prompt: str, model: str, references: list[bytes]) -> bytes:
     return base64.b64decode(response.json()["result"]["image"])
 
 
-def check(image: bytes, expected: str) -> tuple[bool, str]:
+def check(image: bytes, expected: str) -> tuple[bool, str, dict]:
     """A second model looks at the picture before it may be posted."""
     small = Image.open(io.BytesIO(image)).convert("RGB")
     small.thumbnail((768, 768))
@@ -98,26 +100,37 @@ def check(image: bytes, expected: str) -> tuple[bool, str]:
     small.save(buffer, "JPEG", quality=88)
     verdict = _gemini([
         {"text": "You are a strict quality and respect checker for a Hindu devotional channel. The picture should "
-                 "show: " + expected + ". Look closely. Return JSON {ok, reason}. ok is false if there is any of: "
+                 "show: " + expected + ". Look closely. Return JSON {ok, reason, water_top, light}. water_top: only if open water fills the whole bottom of the picture with no person, animal or object in front of it, the height of its far edge as a fraction from the top (0 to 1), otherwise null. light: [x, y] fractions of the main visible light source or glow, or null. ok is false if there is any of: "
                  "extra, missing or fused limbs or hands; extra or missing heads; a distorted face; text or "
                  "watermark; the same character twice; a wrong skin colour, head, weapon or attribute for a named "
                  "figure; a blade on a gada; a modern object; revealing dress; injury or gore; anything a devotee "
                  "would find disrespectful; or a picture that does not show what was described."},
         {"inlineData": {"mimeType": "image/jpeg", "data": base64.b64encode(buffer.getvalue()).decode()}},
     ], 0.0)
-    return verdict.get("ok") is True, str(verdict.get("reason", ""))[:200]
+    return verdict.get("ok") is True, str(verdict.get("reason", ""))[:200], _hints(verdict)
 
 
-def checked_picture(prompt: str, expected: str, models: tuple[str, ...], references: list[bytes]) -> bytes | None:
+def _hints(verdict: dict) -> dict:
+    """Keep only sensible water and light positions."""
+    hints = {}
+    water, light = verdict.get("water_top"), verdict.get("light")
+    if isinstance(water, (int, float)) and 0.45 <= water <= 0.9:
+        hints["water_top"] = float(water)
+    if isinstance(light, list) and len(light) == 2 and all(isinstance(v, (int, float)) and 0 <= v <= 1 for v in light):
+        hints["light"] = (float(light[0]), float(light[1]))
+    return hints
+
+
+def checked_picture(prompt: str, expected: str, models: tuple[str, ...], references: list[bytes]) -> tuple[bytes, dict] | None:
     for model in models:
         try:
             image = paint(prompt, model, references)
-            ok, reason = check(image, expected)
+            ok, reason, *hints = check(image, expected)
         except (RuntimeError, ValueError, KeyError, OSError, requests.RequestException) as exc:
             print(f"::warning::Picture attempt failed: {exc}")
             continue
         if ok:
-            return image
+            return image, (hints[0] if hints else {})
         print(f"Picture rejected: {reason}")
     return None
 
@@ -147,12 +160,12 @@ def direct(story: dict) -> dict:
             image = checked_picture(f"Character portrait, waist up, plain soft background: {LOOKS[key]}. {STYLE}",
                                     LOOKS[key], (FAST, FAST), [])
             if image:
-                portraits[key] = _reference(image)
+                portraits[key] = _reference(image[0])
                 (folder / f"portrait-{key}.png").write_bytes(portraits[key])
         god = planned["deity"] if planned["deity"] in LOOKS else {"gita": "krishna", "devi": "durga"}[planned["deity"]]
         shots = planned["shots"] + [{"picture": "majestic darshan, blessing pose, facing the viewer, golden divine "
                                      "light behind", "cast": [god], "move": "push_in", "effect": "petals"}]
-        paths, spare = [], None
+        paths, spare, seen = [], None, {}
         for i, shot in enumerate(shots):
             cast = "; ".join(LOOKS[c] for c in shot["cast"])
             references = [portraits[c] for c in shot["cast"] if c in portraits]
@@ -163,7 +176,8 @@ def direct(story: dict) -> dict:
             image = checked_picture(prompt, shot["picture"] + ". " + cast, models, references)
             if image:
                 path = folder / f"shot{i}.png"
-                path.write_bytes(image)
+                path.write_bytes(image[0])
+                seen[path] = image[1]
                 spare = path
             elif spare and i not in (0, len(shots) - 1) and paths.count(None) == 0:
                 path = spare  # one weak shot may repeat the one before it
@@ -174,7 +188,7 @@ def direct(story: dict) -> dict:
         paths = [p for p in paths if p]
         scenes = [dict(s) for s in story["scenes"]] + [{"line": " ".join(verse.split("\n")), "verse": verse}]
         for scene, shot, path in zip(scenes, shots, paths):
-            scene.update(image=str(path), move=shot["move"], effect=shot["effect"])
+            scene.update(image=str(path), move=shot["move"], effect=shot["effect"], **seen.get(path, {}))
         story = {**story, "scenes": scenes, "music": mood, "caption": story["caption"].rstrip() + "\n\n" + verse}
         print(f"Cinematic pictures ready: {len(paths)} shots for {planned['deity']}.")
     except (RuntimeError, ValueError, KeyError, TypeError, OSError, requests.RequestException) as exc:
@@ -284,14 +298,15 @@ def render_video(scenes: list[dict], title: str, durations: list[float], destina
                              "-crf", "20", "-pix_fmt", "yuv420p", str(destination)], stdin=subprocess.PIPE)
     previous = None
     for index, (scene, seconds) in enumerate(zip(scenes, durations)):
-        picture = load(scene["image"])
+        surface = effects.Surface(load(scene["image"]), scene.get("water_top"), scene.get("light"))
         words = (scene.get("caption") or scene["line"]).split()
         chunks = [" ".join(words[i:i + 3]) for i in range(0, len(words), 3)]
         frames = max(1, round(seconds * FPS))
         for n in range(frames):
             t = n / FPS
+            picture = surface.water(surface.relight(t), t)
             frame = frame_of(picture, scene["move"], render.ease(n / frames), t)
-            frame = ImageChops.multiply(frame, shade)
+            frame = ImageChops.multiply(surface.air(frame, t), shade)
             particles(frame, scene["effect"], t, index)
             if previous is not None and t < 0.35:  # dissolve from the last shot
                 frame = Image.blend(previous, frame, t / 0.35)
