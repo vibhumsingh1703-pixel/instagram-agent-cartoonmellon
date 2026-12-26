@@ -1,10 +1,10 @@
-# CartoonMellon — Hindu Wisdom & Epic Stories
+# Sanatan Stories — Hindu Wisdom & Epic Stories
 
-Automated Hindi Instagram Reels for @cartoonmellon, focused on Hindu scriptures, epics, devotion and spiritual wisdom.
+Automated Hindi Instagram Reels for the Sanatan Stories brand (currently published from @cartoonmellon until the Instagram profile is renamed)., focused on Hindu scriptures, epics, devotion and spiritual wisdom.
 
 ## Editorial identity
 
-**Ancient Wisdom. Timeless Stories.**
+**Sanatan Stories — Ancient Wisdom. Timeless Stories.**
 
 Every scheduled Reel belongs to this theme:
 - **Ramayana** — Rama, Sita, Lakshmana, Hanuman, Bharata and the deeper meaning of key episodes.
