@@ -13,7 +13,7 @@ LOOKS = {
     "hanuman": (f"adult Hanuman, a mighty muscular vanara hero, {HEROIC}, monkey face with reddish muzzle, "
                 "golden-tawny fur, golden crown, gold earrings and armlets, sacred thread, red silk dhoti, long "
                 "raised monkey tail, carrying a golden gada: a mace with one large rounded ornate head and no blade"),
-    "rama": (f"Lord Rama, a tall young prince, {HEROIC}, dusky blue-tinted skin, long arms, large lotus eyes, "
+    "rama": (f"Lord Rama, a tall young prince, {HEROIC}, dusky blue-tinted skin, broad shoulders, long arms, large reddish-tinged lotus eyes, "
              "golden crown, yellow silk dhoti, gold ornaments, a great wooden bow and a quiver of arrows"),
     "rama_exile": (f"Lord Rama in forest exile, {HEROIC}, dusky blue-tinted skin, long arms, lotus eyes, matted "
                    "hair tied high, simple saffron bark-cloth, rudraksha beads, a great bow and quiver"),
@@ -30,7 +30,8 @@ LOOKS = {
     "krishna_child": ("child Krishna, a chubby blue-skinned toddler, curly black hair with a peacock feather, "
                       "yellow silk dhoti, pearl necklaces, gold anklets, playful eyes"),
     "krishna": (f"Lord Krishna, {HEROIC}, serene smile, deep blue skin, peacock feather in a golden crown, "
-                "yellow silk dhoti, fresh flower garland, a bamboo flute"),
+                "golden-yellow silk dhoti, yellow karnikara blossoms at his ears, long vaijayanti flower garland, a "
+                "bamboo flute"),
     "arjuna": (f"Arjuna, athletic Pandava archer, {HEROIC}, dusky skin, golden crown and armour, the great "
                "Gandiva bow"),
     "bhima": f"Bhima, a huge immensely muscular Pandava, {HEROIC}, moustache, golden ornaments, a heavy gada",
@@ -46,12 +47,17 @@ LOOKS = {
               "and flowing Ganga, third eye closed on his forehead, serpent around his neck, rudraksha beads, "
               "tiger-skin garment, trishula trident"),
     "parvati": "Devi Parvati, serene and powerful, golden complexion, red silk sari, golden crown",
-    "ganesha": ("Lord Ganesha, elephant head with one broken tusk, round belly, golden crown, red and yellow "
-                "silk dhoti, gentle wise eyes"),
-    "vishnu": ("Lord Vishnu, deep blue skin, four arms holding conch, discus, mace and lotus, golden crown, "
-               "yellow silk, majestic and calm"),
-    "lakshmi": "Devi Lakshmi, radiant golden complexion, red silk sari, golden crown, lotus flowers",
-    "durga": "Devi Durga, majestic and fearless warrior goddess, golden complexion, red sari, crown, lion mount",
+    "ganesha": ("Lord Ganesha, elephant head with one tusk whole and one broken, large fan-shaped ears, big round "
+                "belly, reddish complexion, red silk garments, golden crown, four arms: a noose, an elephant goad, "
+                "his broken tusk, and one hand blessing; a small mouse at his feet"),
+    "vishnu": ("Lord Vishnu, skin dark blue like a rain cloud, four arms holding conch, discus, mace and lotus, "
+               "Srivatsa mark and Kaustubha jewel on his chest, tall golden crown, yellow silk, majestic and calm"),
+    "lakshmi": ("Devi Lakshmi, radiant golden complexion, red silk sari, golden crown, seated on a pink lotus, "
+                "holding lotus flowers"),
+    "saraswati": ("Devi Saraswati, fair and serene, pure white silk sari, playing a veena, seated on a white lotus, "
+                  "a white swan beside her"),
+    "durga": ("Devi Durga, fearless warrior goddess, golden complexion, red sari, golden crown, eight arms holding "
+              "trident, discus, conch, sword, bow, mace, lotus and one hand blessing, seated on a lion"),
     "prahlada": "Prahlada, a small devout boy with folded hands, simple yellow dhoti, fearless peaceful face",
     "dhruva": "Dhruva, a small determined boy ascetic, simple bark cloth, tied hair, steady bright eyes",
     "markandeya": "Markandeya, a devout boy sage, white dhoti, tied hair, rudraksha beads",

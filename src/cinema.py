@@ -103,7 +103,7 @@ def check(image: bytes, expected: str) -> tuple[bool, str, dict]:
     small.save(buffer, "JPEG", quality=88)
     verdict = _gemini([
         {"text": "You are a strict quality and respect checker for a Hindu devotional channel. The picture should "
-                 "show: " + expected + ". Look closely. Return JSON {ok, reason, water_top, light}. water_top: only if open water fills the whole bottom of the picture with no person, animal or object in front of it, the height of its far edge as a fraction from the top (0 to 1), otherwise null. light: [x, y] fractions of the main visible light source or glow, or null. ok is false if there is any of: "
+                 "show: " + expected + ". Look closely. Return JSON {ok, reason, water_top, light}. water_top: only if open water fills the whole bottom of the picture with no person, animal or object in front of it, the height of its far edge as a fraction from the top (0 to 1), otherwise null. light: [x, y] fractions of the main visible light source or glow, or null. A god described with four or eight arms, or Ravana with ten heads, must have them and that is not a defect. ok is false if there is any of: "
                  "extra, missing or fused limbs or hands; extra or missing heads; a distorted face; text or "
                  "watermark; the same character twice; a wrong skin colour, head, weapon or attribute for a named "
                  "figure; a blade on a gada; a modern object; revealing dress; injury or gore; anything a devotee "
@@ -162,6 +162,10 @@ def direct(story: dict) -> dict:
         portraits: dict[str, bytes] = {}
         # A portrait of each recurring character keeps the same face from shot to shot.
         for key in dict.fromkeys(c for shot in planned["shots"] for c in shot["cast"]):
+            saved = agent.ROOT / "assets/characters" / f"{key}.png"
+            if saved.exists():
+                portraits[key] = _reference(saved.read_bytes())
+                continue
             image = checked_picture(f"Character portrait, waist up, plain soft background: {LOOKS[key]}. {STYLE}",
                                     LOOKS[key], (FAST, FAST), [])
             if image:
