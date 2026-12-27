@@ -77,3 +77,15 @@ def test_water_only_changes_below_the_horizon():
 def test_nonsense_water_and_light_positions_are_ignored():
     assert cinema._hints({"water_top": 0.1, "light": [3, "a"]}) == {}
     assert cinema._hints({"water_top": 0.7, "light": [0.5, 0.2]}) == {"water_top": 0.7, "light": (0.5, 0.2)}
+
+
+def test_a_used_up_allowance_stops_at_the_first_refusal(monkeypatch, tmp_path):
+    calls = []
+
+    def refuse(*a):
+        calls.append(a)
+        raise RuntimeError("you have used up your daily free allocation of 10,000 neurons")
+
+    _setup(monkeypatch, tmp_path, lambda *a: (True, ""))
+    monkeypatch.setattr(cinema, "paint", refuse)
+    assert cinema.direct(STORY) == STORY and len(calls) == 1

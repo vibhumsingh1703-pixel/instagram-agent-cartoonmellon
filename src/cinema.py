@@ -25,7 +25,8 @@ from src.characters import DEITIES, LOOKS
 
 W, H, FPS = render.W, render.H, 30
 SIZE = (864, 1536)  # what the picture model draws
-FAST, RICH = "@cf/black-forest-labs/flux-2-klein-4b", "@cf/black-forest-labs/flux-2-klein-9b"
+# The 4b model costs about a tenth of the 9b one, so two reels a day fit the free allowance.
+FAST = "@cf/black-forest-labs/flux-2-klein-4b"
 STYLE = ("Photoreal cinematic 3D animated feature film still, path traced: soft shadows, ambient occlusion, "
          "subsurface scattering in skin and ears, fine normal-mapped detail in fur, cloth, stone and gold, varied "
          "surface roughness, Fresnel rim light, volumetric light shafts, true reflections and caustics on any water, "
@@ -130,6 +131,8 @@ def checked_picture(prompt: str, expected: str, models: tuple[str, ...], referen
             ok, reason, *hints = check(image, expected)
         except (RuntimeError, ValueError, KeyError, OSError, requests.RequestException) as exc:
             print(f"::warning::Picture attempt failed: {exc}")
+            if "daily free allocation" in str(exc):
+                raise RuntimeError("Cloudflare's free picture allowance is used up for today.") from exc
             continue
         if ok:
             return image, (hints[0] if hints else {})
@@ -174,8 +177,7 @@ def direct(story: dict) -> dict:
             prompt = (shot["picture"] + ". " + (f"Characters: {cast}. " if cast else "")
                       + ("Keep each face and costume exactly as in the reference images. " if references else "")
                       + STYLE)
-            models = (RICH, FAST, FAST) if i == 0 else (FAST, FAST, FAST)
-            image = checked_picture(prompt, shot["picture"] + ". " + cast, models, references)
+            image = checked_picture(prompt, shot["picture"] + ". " + cast, (FAST, FAST, FAST), references)
             if image:
                 path = folder / f"shot{i}.png"
                 path.write_bytes(image[0])
