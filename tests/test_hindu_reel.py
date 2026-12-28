@@ -6,14 +6,15 @@ from src import hindu_reel
 
 def test_channel_always_selects_hindu_theme():
     assert hindu_reel.choose_hindu_genre([]) == "mythology"
+    assert hindu_reel.choose_hindu_genre([{"genre": "mythology"}]) == "history"
+    assert hindu_reel.choose_hindu_genre([{"genre": "history"}, {"genre": "science"}]) == "horror"
     assert hindu_reel.choose_hindu_genre([{"genre": "horror"}]) == "mythology"
-    assert hindu_reel.choose_hindu_genre([{"genre": "science"}]) == "mythology"
 
 
 def test_curated_topic_queue_is_hindu_only_and_has_multiple_pillars():
     topics = json.loads((Path(__file__).parents[1] / "data/topics.json").read_text(encoding="utf-8"))["topics"]
     assert topics
-    assert {topic["genre"] for topic in topics} == {"mythology"}
+    assert {topic["genre"] for topic in topics} == set(hindu_reel.KINDS)
     pillars = {topic["pillar"] for topic in topics}
     assert {"Ramayana", "Mahabharata", "Bhagavad Gita", "Puranas"}.issubset(pillars)
     assert all(topic.get("hook") and topic.get("idea") for topic in topics)

@@ -19,7 +19,7 @@ on:
         type: boolean
         default: true
       genre:
-        description: "Test runs only: mythology (Hindu epics and spiritual wisdom)"
+        description: "Test runs only: mythology, history or horror"
         type: string
         default: ""
   push:
@@ -61,6 +61,7 @@ jobs:
           INSTAGRAM_USERNAME: "cartoonmellon"
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
           GITHUB_REF_NAME: ${{ github.ref_name }}
           SCHEDULE_CRON: ${{ github.event.schedule }}
         run: python -m src.hindu_reel

@@ -167,6 +167,111 @@
       "idea": "What dharma means when two duties seem to conflict",
       "hook": "जब दो सही रास्ते हों, धर्म क्या कहता है?",
       "until": "2028-12-31"
+    },
+    {
+      "genre": "history",
+      "pillar": "Temples",
+      "idea": "How Rajaraja Chola's Brihadisvara temple in Thanjavur rose about a thousand years ago",
+      "hook": "हज़ार साल पहले इतना ऊँचा मंदिर कैसे बना?",
+      "until": "2028-12-31"
+    },
+    {
+      "genre": "history",
+      "pillar": "Temples",
+      "idea": "The Kailasa temple at Ellora, carved downward out of a single rock",
+      "hook": "क्या कोई मंदिर ऊपर से नीचे बन सकता है?",
+      "until": "2028-12-31"
+    },
+    {
+      "genre": "history",
+      "pillar": "Temples",
+      "idea": "The Konark Sun Temple built as a giant stone chariot under King Narasimhadeva I",
+      "hook": "पत्थर का रथ जो सूर्य के लिए बना",
+      "until": "2028-12-31"
+    },
+    {
+      "genre": "history",
+      "pillar": "Rulers",
+      "idea": "Ahilyabai Holkar, the queen who rebuilt temples and ghats across India",
+      "hook": "वो रानी जिसने मंदिर फिर से खड़े किए",
+      "until": "2028-12-31"
+    },
+    {
+      "genre": "history",
+      "pillar": "Rulers",
+      "idea": "How young Shivaji won Torna fort and began building Swarajya",
+      "hook": "सोलह साल की उम्र में पहला किला?",
+      "until": "2028-12-31"
+    },
+    {
+      "genre": "history",
+      "pillar": "Warriors",
+      "idea": "Rani Lakshmibai's courage in the defence of Jhansi in 1857",
+      "hook": "एक रानी जिसने झुकने से मना कर दिया",
+      "until": "2028-12-31"
+    },
+    {
+      "genre": "history",
+      "pillar": "Saints",
+      "idea": "Adi Shankaracharya's journey across India and the four mathas tradition links to him",
+      "hook": "एक युवा संन्यासी ने पूरा भारत कैसे नापा?",
+      "until": "2028-12-31"
+    },
+    {
+      "genre": "history",
+      "pillar": "Builders",
+      "idea": "Rani ki Vav, the stepwell at Patan attributed to Queen Udayamati",
+      "hook": "धरती के नीचे बसा एक महल?",
+      "until": "2028-12-31"
+    },
+    {
+      "genre": "horror",
+      "pillar": "Vikram Betaal",
+      "idea": "King Vikramaditya's first night carrying the spirit Betaal from the tree",
+      "hook": "आधी रात को लाश ने बोलना क्यों शुरू किया?",
+      "until": "2028-12-31"
+    },
+    {
+      "genre": "horror",
+      "pillar": "Legend",
+      "idea": "The legend of Kuldhara, the village whose people left in a single night",
+      "hook": "पूरा गाँव एक रात में कहाँ गया?",
+      "until": "2028-12-31"
+    },
+    {
+      "genre": "horror",
+      "pillar": "Legend",
+      "idea": "The legend of Bhangarh fort and why visitors leave before dark",
+      "hook": "सूरज ढलते ही यहाँ क्यों नहीं रुकते?",
+      "until": "2028-12-31"
+    },
+    {
+      "genre": "horror",
+      "pillar": "Ramayana",
+      "idea": "Kabandha, the headless being Rama and Lakshmana met in the dark forest, and his release from a curse",
+      "hook": "जंगल में बिना सिर वाला कौन था?",
+      "until": "2028-12-31"
+    },
+    {
+      "genre": "horror",
+      "pillar": "Panchatantra",
+      "idea": "The thief and the brahmarakshasa who argued over a sleeping brahmin until both failed",
+      "hook": "रात के अंधेरे में दो शिकारी आए",
+      "until": "2028-12-31"
+    },
+    {
+      "genre": "horror",
+      "pillar": "Vikram Betaal",
+      "idea": "Betaal's riddle of the three suitors, and the answer that sent him back to the tree",
+      "hook": "सही जवाब देते ही वो गायब क्यों हुआ?",
+      "until": "2028-12-31"
+    },
+    {
+      "genre": "horror",
+      "pillar": "Mahabharata",
+      "idea": "The voice at the silent lake that stopped the Pandavas, the Yaksha's test",
+      "hook": "सरोवर पर किसकी आवाज़ थी?",
+      "until": "2028-12-31"
     }
   ]
 }

@@ -20,27 +20,46 @@ ideas, bhakti traditions and related Hindu spiritual teachings. Tell the story v
 then make the spiritual or ethical meaning clear without preaching.
 """
 
-reel.SEQUENCE = ("mythology",)
+KINDS = ("mythology", "history", "horror")
+reel.SEQUENCE = KINDS
+reel.GENRES["history"] = "an accurate Hindi telling of an episode of Hindu history"
+reel.GENRES["horror"] = "a spooky but family-friendly Hindi retelling of an Indian folk legend"
+BRIEFS = {
+    "history": """
+CartoonMellon is a respectful Hindi storytelling channel about Hindu culture. This reel is HISTORY: temples,
+rulers, saints and builders. State only well-established facts; mark anything that is tradition with
+'कहा जाता है'. Celebrate courage and craft. Never attack or blame any religion, community or present-day group,
+no political messaging, no battle gore.
+""",
+    "horror": """
+CartoonMellon is a Hindi storytelling channel about Hindu culture. This reel is a HORROR story from Indian
+folklore such as Vikram and Betaal or an old local legend. Build dread with night, silence and mystery and end
+with a chill or a riddle. Say clearly that it is a legend ('लोककथा के अनुसार'), never a proven event. Family
+friendly: no gore, no death shown, no harm to children, no black-magic instructions, no real living people.
+""",
+}
 reel.GENRES["mythology"] = (
     "a respectful, source-aware Hindi retelling of a Hindu epic, Puranic story or spiritual teaching"
 )
 
 
 def choose_hindu_genre(_reels: list[dict]) -> str:
-    """Scheduled content is always in the channel's Hindu spirituality theme."""
-    return "mythology"
+    """Take turns: scripture, history, then a horror legend."""
+    last = next((r.get("genre") for r in reversed(_reels) if r.get("genre") in KINDS), None)
+    return KINDS[(KINDS.index(last) + 1) % len(KINDS)] if last else KINDS[0]
 
 
 def write_hindu_story(genre: str, reels: list[dict], _trends: str | None,
                       idea: str | None = None) -> dict:
     """Generate one concise Hindi story, grounded in the planned Hindu topic."""
     recent_titles = [r.get("title", "") for r in reels[-40:]]
+    genre = genre if genre in KINDS else "mythology"
     prompt = (
-        EDITORIAL_BRIEF
+        BRIEFS.get(genre, EDITORIAL_BRIEF)
         + "\nCreate one original, standalone animated Instagram Reel script in Hindi (Devanagari). "
         + "Use this planned subject as the central subject, not merely as inspiration: "
         + (idea or "choose the next well-known Hindu scripture or spiritual teaching").strip()
-        + ". Do not switch to horror, fantasy fiction, unrelated trends, science or generic comedy. "
+        + ". Stay with this subject; no unrelated trends, science or generic comedy. "
         + "Return valid JSON with: title (2-6 words), caption (Hindi, 50-100 words, includes one thoughtful "
         + "audience question, the exact disclosure 'कहानी, चित्र और वॉइसओवर AI की सहायता से बनाए गए हैं।', "
         + "and 3-5 relevant hashtags), source_note (brief tradition/text family; do not invent chapter or verse), "
@@ -85,15 +104,16 @@ def write_hindu_story(genre: str, reels: list[dict], _trends: str | None,
         story = json.loads(response.json()["candidates"][0]["content"]["parts"][0]["text"])
     except (KeyError, IndexError, TypeError, ValueError) as exc:
         raise RuntimeError("The story model returned invalid JSON.") from exc
-    story["genre"] = "mythology"
+    story["genre"] = genre
     story["source_note"] = str(story.get("source_note", "Traditional Hindu retelling"))[:180]
     story["spiritual_takeaway"] = str(story.get("spiritual_takeaway", ""))[:240]
     return reel.validate(story)
 
 
 def main() -> None:
-    # Force the editorial theme even on manually-triggered dry runs.
-    os.environ["GENRE"] = "mythology"
+    # A manual test may ask for one of the three kinds; anything else follows the rotation.
+    if os.getenv("GENRE") not in KINDS:
+        os.environ.pop("GENRE", None)
     reel.choose_genre = choose_hindu_genre
     reel.write_story = lambda *args: cinema.direct(write_hindu_story(*args))
     # Trends are intentionally excluded from subject selection for scripture-led content.

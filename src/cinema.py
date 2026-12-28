@@ -20,7 +20,7 @@ from pathlib import Path
 import requests
 from PIL import Image, ImageChops, ImageDraw, ImageEnhance, ImageFilter
 
-from src import agent, effects, motion, render
+from src import agent, effects, motion, render, video
 from src.characters import DEITIES, LOOKS
 
 W, H, FPS = render.W, render.H, 30
@@ -58,16 +58,19 @@ def _gemini(parts: list[dict], temperature: float) -> dict:
 def plan(story: dict) -> dict:
     """Turn the narration into a shot list."""
     lines = [s["line"] for s in story["scenes"]]
+    kind = {"history": "an episode of Hindu history", "horror": "a spooky Indian folk legend (eerie, never gory)"}.get(
+        story.get("genre"), "a Hindu story")
     prompt = (
-        "You direct a short devotional 3D animated film about a Hindu story. Title: " + story["title"]
+        f"You direct a short 3D animated film about {kind}. Title: " + story["title"]
         + ". Narration lines in order: " + json.dumps(lines, ensure_ascii=False)
         + ". Return JSON {deity, shots}. deity is whose story this mainly is, one of " + ", ".join(DEITIES)
         + ". shots has exactly one object per narration line: {picture: 25-45 words of English describing only "
         "what is visible: the action, expression, place, light and framing that show THIS line; cast: 0-2 keys of "
         "the people visible, from " + ", ".join(LOOKS) + "; move: one of " + ", ".join(MOVES) + "; effect: one of "
-        + ", ".join(EFFECTS) + "; motion: a SMALL movement a figure in the picture makes half a second later, such "
-        "as eyes closing, a gentle smile opening, the head tilting or turning a little, a hand lifting slightly, "
-        "hair and cloth swaying, in at most 20 words}. The first shot is an extreme close-up of a face or a story object that makes the "
+        + ", ".join(EFFECTS) + "; motion: the full-body action the figure performs over three seconds that acts out THIS "
+        "line, such as walking forward, sitting down, kneeling, bowing, drawing a bow, running, turning, folding "
+        "hands, offering something, in at most 25 words}. people: for each recurring person who has no key in the "
+        "list, add {a_short_key: fixed 20-word description of face, age and clothing} and use that key in cast. The first shot is an extreme close-up of a face or a story object that makes the "
         "viewer curious. Alternate close and wide shots. Heroes look strong and confident. Use a key from the list "
         "for every person who has one; describe minor people (crowds, soldiers) inside picture. Choose the right "
         "age and exile or royal form for the moment. From the day Rama leaves Ayodhya until he returns (forest, "
@@ -79,8 +82,10 @@ def plan(story: dict) -> dict:
     shots = result.get("shots") or []
     if len(shots) != len(lines) or not all(str(s.get("picture", "")).strip() for s in shots):
         raise ValueError("The shot list does not match the narration.")
+    people = result.get("people") if isinstance(result.get("people"), dict) else {}
+    result["looks"] = {**{str(k): str(v)[:300] for k, v in people.items()}, **LOOKS}
     for shot in shots:
-        shot["cast"] = [c for c in shot.get("cast") or [] if c in LOOKS][:2]
+        shot["cast"] = [c for c in shot.get("cast") or [] if c in result["looks"]][:2]
         shot["move"] = shot.get("move") if shot.get("move") in MOVES else "push_in"
         shot["effect"] = shot.get("effect") if shot.get("effect") in EFFECTS else "dust"
     result["deity"] = result.get("deity") if result.get("deity") in DEITIES else "rama"
@@ -159,7 +164,11 @@ def direct(story: dict) -> dict:
         return story
     try:
         planned = plan(story)
+        genre = story.get("genre", "mythology")
         mood, verse = DEITIES[planned["deity"]]
+        if genre != "mythology":  # history and legends do not end on a deity's verse
+            mood, verse = {"history": "heroic", "horror": "solemn"}[genre], ""
+        looks = planned.get("looks", LOOKS)
         folder = agent.ROOT / "out/art"
         folder.mkdir(parents=True, exist_ok=True)
         folder = Path(tempfile.mkdtemp(dir=folder))
@@ -170,18 +179,20 @@ def direct(story: dict) -> dict:
             if saved.exists():
                 portraits[key] = _reference(saved.read_bytes())
                 continue
-            image = checked_picture(f"Character portrait, waist up, plain soft background: {LOOKS[key]}. {STYLE}",
-                                    LOOKS[key], (FAST, FAST), [])
+            image = checked_picture(f"Character portrait, waist up, plain soft background: {looks[key]}. {STYLE}",
+                                    looks[key], (FAST, FAST), [])
             if image:
                 portraits[key] = _reference(image[0])
                 (folder / f"portrait-{key}.png").write_bytes(portraits[key])
-        god = planned["deity"] if planned["deity"] in LOOKS else {"gita": "krishna", "devi": "durga"}[planned["deity"]]
-        shots = planned["shots"] + [{"picture": "majestic darshan, blessing pose, facing the viewer, golden divine "
-                                     "light behind", "cast": [god], "move": "push_in", "effect": "petals",
-                                     "motion": "eyes gently close in blessing and the head bows very slightly"}]
+        shots = list(planned["shots"])
+        if verse:
+            god = planned["deity"] if planned["deity"] in LOOKS else {"gita": "krishna", "devi": "durga"}[planned["deity"]]
+            shots.append({"picture": "majestic darshan, facing the viewer, golden divine light behind",
+                          "cast": [god], "move": "push_in", "effect": "petals",
+                          "motion": "raises the right hand in blessing, smiles and blinks slowly"})
         paths, spare, seen, poses = [], None, {}, {}
         for i, shot in enumerate(shots):
-            cast = "; ".join(LOOKS[c] for c in shot["cast"])
+            cast = "; ".join(looks[c] for c in shot["cast"])
             references = [portraits[c] for c in shot["cast"] if c in portraits]
             prompt = (shot["picture"] + ". " + (f"Characters: {cast}. " if cast else "")
                       + ("Keep each face and costume exactly as in the reference images. " if references else "")
@@ -209,13 +220,19 @@ def direct(story: dict) -> dict:
                 raise RuntimeError(f"No acceptable picture for shot {i + 1}.")
             paths.append(path)
         paths = [p for p in paths if p]
-        scenes = [dict(s) for s in story["scenes"]] + [{"line": " ".join(verse.split("\n")), "verse": verse}]
+        clips = animate_shots(paths, shots, folder)
+        scenes = [dict(s) for s in story["scenes"]]
+        if verse:
+            scenes.append({"line": " ".join(verse.split("\n")), "verse": verse})
         for scene, shot, path in zip(scenes, shots, paths):
             scene.update(image=str(path), move=shot["move"], effect=shot["effect"], **seen.get(path, {}))
             if path in poses:
                 scene["pose"] = str(poses[path])
-        story = {**story, "scenes": scenes, "music": mood, "caption": story["caption"].rstrip() + "\n\n" + verse}
-        print(f"Cinematic pictures ready: {len(paths)} shots for {planned['deity']}, {len(poses)} with movement.")
+        for i, clip in clips.items():
+            scenes[i]["clip"] = str(clip)
+        story = {**story, "scenes": scenes, "music": mood,
+                 "caption": (story["caption"].rstrip() + "\n\n" + verse).rstrip()}
+        print(f"Cinematic pictures ready: {len(paths)} shots for {genre}, {len(clips)} with character movement.")
     except (RuntimeError, ValueError, KeyError, TypeError, OSError, requests.RequestException) as exc:
         print(f"::warning::Cinematic pictures unavailable, using the 2D style: {exc}")
     return story
@@ -229,6 +246,28 @@ def second_pose(image: bytes, change: str, expected: str) -> bytes | None:
     if drawn and motion.alike(Image.open(io.BytesIO(image)), Image.open(io.BytesIO(drawn[0]))):
         return drawn[0]
     return None
+
+
+def animate_shots(paths: list[Path], shots: list[dict], folder: Path) -> dict[int, Path]:
+    """Video clips for as many shots as the free time allows: the opening first, then the rest in order."""
+    clips: dict[int, Path] = {}
+    try:
+        client = video.connect()
+        for i, (path, shot) in enumerate(zip(paths, shots)):
+            clip = video.animate(client, path, str(shot.get("motion") or "walks forward and blinks"),
+                                 folder / f"shot{i}.mp4")
+            moments = video.sample(str(clip))
+            if not moments:
+                continue
+            ok, reason, *_ = check(moments, "two moments of one animated shot, side by side (the same character "
+                                           "appearing once on each side is expected): " + shot["picture"])
+            if ok:
+                clips[i] = clip
+            else:
+                print(f"Clip rejected: {reason}")
+    except (video.OutOfTime, RuntimeError, ValueError, KeyError, OSError, requests.RequestException) as exc:
+        print(f"::warning::Character movement stopped after {len(clips)} shots: {exc}")
+    return clips
 
 
 def ready(story: dict) -> bool:
@@ -264,8 +303,11 @@ def frame_of(image: Image.Image, move: str, p: float, t: float) -> Image.Image:
 
 
 def load(path: str) -> Image.Image:
+    return fill(Image.open(path).convert("RGB"))
+
+
+def fill(image: Image.Image) -> Image.Image:
     """Fill the reel frame and sharpen a little, since the picture is smaller than the video."""
-    image = Image.open(path).convert("RGB")
     scale = max(W / image.width, H / image.height)
     image = image.resize((round(image.width * scale), round(image.height * scale)), Image.Resampling.LANCZOS)
     left, top = (image.width - W) // 2, (image.height - H) // 2
@@ -340,11 +382,16 @@ def render_video(scenes: list[dict], title: str, durations: list[float], destina
         words = (scene.get("caption") or scene["line"]).split()
         chunks = [" ".join(words[i:i + 3]) for i in range(0, len(words), 3)]
         frames = max(1, round(seconds * FPS))
+        clip, rate = video.frames(scene["clip"]) if scene.get("clip") else ([], 0.0)
         for n in range(frames):
             t = n / FPS
             posed = moving.at(motion.weight(t)) if moving else None
             picture = surface.water(surface.relight(t, posed), t)
-            frame = frame_of(picture, scene["move"], render.ease(n / frames), t)
+            if clip:  # the model has already moved the figure and the light
+                picture = fill(video.moment(clip, rate, t, seconds))
+                frame = frame_of(picture, "push_in", 0.25 * render.ease(n / frames), 0.0)
+            else:
+                frame = frame_of(picture, scene["move"], render.ease(n / frames), t)
             frame = ImageChops.multiply(surface.air(frame, t), shade)
             particles(frame, scene["effect"], t, index)
             if previous is not None and t < 0.35:  # dissolve from the last shot

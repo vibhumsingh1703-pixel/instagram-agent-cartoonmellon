@@ -24,6 +24,11 @@ def _setup(monkeypatch, tmp_path, verdict):
     monkeypatch.setattr(cinema, "paint", lambda *a: _png())
     monkeypatch.setattr(cinema, "check", verdict)
 
+    def offline():
+        raise cinema.video.OutOfTime("offline")
+
+    monkeypatch.setattr(cinema.video, "connect", offline)
+
 
 def test_checked_pictures_end_on_the_verse(monkeypatch, tmp_path):
     _setup(monkeypatch, tmp_path, lambda *a: (True, ""))
@@ -113,3 +118,23 @@ def test_the_figure_moves_between_poses():
     middle = poses.at(0.5)
     assert middle.tobytes() not in (first.tobytes(), second.tobytes())
     assert motion.weight(0) == 0 and motion.weight(1.2) == 1
+
+
+def test_history_has_no_verse_and_gets_clips(monkeypatch, tmp_path):
+    _setup(monkeypatch, tmp_path, lambda *a: (True, ""))
+    monkeypatch.setattr(cinema.video, "connect", lambda: object())
+    monkeypatch.setattr(cinema.video, "animate", lambda client, path, action, destination: destination)
+    monkeypatch.setattr(cinema.video, "sample", lambda clip: _png())
+    story = cinema.direct({**STORY, "genre": "history"})
+    assert len(story["scenes"]) == 3 and all(s["clip"] for s in story["scenes"])
+    assert story["caption"] == "c" and story["music"] == "heroic"
+
+
+def test_no_free_video_time_keeps_the_pictures(monkeypatch, tmp_path):
+    def refuse():
+        raise cinema.video.OutOfTime("quota")
+
+    _setup(monkeypatch, tmp_path, lambda *a: (True, ""))
+    monkeypatch.setattr(cinema.video, "connect", refuse)
+    story = cinema.direct(STORY)
+    assert cinema.ready(story) and not any("clip" in s for s in story["scenes"])
