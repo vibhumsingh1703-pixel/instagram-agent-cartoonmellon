@@ -92,8 +92,9 @@ def test_a_used_up_allowance_stops_at_the_first_refusal(monkeypatch, tmp_path):
     assert cinema.direct(STORY) == STORY and len(calls) == 1
 
 
-def test_shots_get_a_second_pose(monkeypatch, tmp_path):
+def test_shots_get_a_second_pose_when_switched_on(monkeypatch, tmp_path):
     _setup(monkeypatch, tmp_path, lambda *a: (True, ""))
+    monkeypatch.setattr(cinema, "POSE_SWITCHING", True)
     story = cinema.direct(STORY)
     assert all(Path(s["pose"]).exists() for s in story["scenes"])
 

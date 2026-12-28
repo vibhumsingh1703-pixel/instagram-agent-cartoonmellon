@@ -32,6 +32,8 @@ STYLE = ("Photoreal cinematic 3D animated feature film still, path traced: soft 
          "surface roughness, Fresnel rim light, volumetric light shafts, true reflections and caustics on any water, "
          "warm key light, shallow depth of field, rich realistic background, vertical composition. "
          "No text, no letters, no watermark, no border.")
+# Off: switching between two drawn poses reads as the picture changing, not as a person moving.
+POSE_SWITCHING = False
 MOVES = ("push_in", "pull_out", "pan_left", "pan_right", "tilt_up", "tilt_down")
 EFFECTS = ("petals", "dust", "embers", "rain", "snow", "fireflies", "none")
 
@@ -190,15 +192,16 @@ def direct(story: dict) -> dict:
                 path.write_bytes(image[0])
                 seen[path] = image[1]
                 spare = path
-                try:
-                    later = second_pose(image[0], str(shot.get("motion") or "eyes blink and the head tilts a little"),
-                                        shot["picture"] + ". " + cast)
-                except RuntimeError as exc:  # a shot without movement is still a good shot
-                    print(f"::warning::No movement for shot {i + 1}: {exc}")
-                    later = None
-                if later:
-                    poses[path] = folder / f"shot{i}-b.png"
-                    poses[path].write_bytes(later)
+                if POSE_SWITCHING:
+                    try:
+                        later = second_pose(image[0], str(shot.get("motion") or "eyes blink and the head tilts a little"),
+                                            shot["picture"] + ". " + cast)
+                    except RuntimeError as exc:  # a shot without movement is still a good shot
+                        print(f"::warning::No movement for shot {i + 1}: {exc}")
+                        later = None
+                    if later:
+                        poses[path] = folder / f"shot{i}-b.png"
+                        poses[path].write_bytes(later)
             elif spare and i not in (0, len(shots) - 1) and paths.count(None) == 0:
                 path = spare  # one weak shot may repeat the one before it
                 paths.append(None)
