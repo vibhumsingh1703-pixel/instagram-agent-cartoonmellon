@@ -58,6 +58,10 @@ LOOKS = {
                   "a white swan beside her"),
     "durga": ("Devi Durga, fearless warrior goddess, golden complexion, red sari, golden crown, eight arms holding "
               "trident, discus, conch, sword, bow, mace, lotus and one hand blessing, seated on a lion"),
+    "vikramaditya": (f"King Vikramaditya, a tall powerful Indian king of about thirty, {HEROIC}, short black beard, "
+                     "golden crown, deep red royal angarkha with gold belt, sword at his side"),
+    "betaal": ("Betaal, a lean eerie spirit with pale blue-green skin, long wild grey-black hair, pointed ears, "
+               "glowing amber eyes, sly grin, tattered grey cloth fully covering him"),
     "prahlada": "Prahlada, a small devout boy with folded hands, simple yellow dhoti, fearless peaceful face",
     "dhruva": "Dhruva, a small determined boy ascetic, simple bark cloth, tied hair, steady bright eyes",
     "markandeya": "Markandeya, a devout boy sage, white dhoti, tied hair, rudraksha beads",

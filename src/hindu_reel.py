@@ -60,6 +60,7 @@ def write_hindu_story(genre: str, reels: list[dict], _trends: str | None,
         + "Use this planned subject as the central subject, not merely as inspiration: "
         + (idea or "choose the next well-known Hindu scripture or spiritual teaching").strip()
         + ". Stay with this subject; no unrelated trends, science or generic comedy. "
+        + "Write the title and every spoken line wholly in Devanagari, with no English letters (बेताल, not Betaal). "
         + "Return valid JSON with: title (2-6 words), caption (Hindi, 50-100 words, includes one thoughtful "
         + "audience question, the exact disclosure 'कहानी, चित्र और वॉइसओवर AI की सहायता से बनाए गए हैं।', "
         + "and 3-5 relevant hashtags), source_note (brief tradition/text family; do not invent chapter or verse), "
