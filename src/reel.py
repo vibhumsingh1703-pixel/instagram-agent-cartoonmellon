@@ -39,7 +39,7 @@ GENRES = {
 SCHEDULE_SLOTS = {"40 7 * * *": "15:00", "30 8 * * *": "15:00", "30 9 * * *": "15:00",
                   "10 12 * * *": "19:30", "0 13 * * *": "19:30", "55 13 * * *": "19:30",
                   "10 14 * * *": "19:30", "25 14 * * *": "19:30"}
-BUILD_SECONDS = 600  # roughly how long writing, voicing and drawing a reel takes
+BUILD_SECONDS = 900  # roughly how long writing, voicing and drawing a reel takes
 
 
 def slot_key(now: datetime, schedule_cron: str | None = None) -> str:
@@ -351,7 +351,12 @@ def build(story: dict, destination: Path, voiced: bool) -> None:
             voices, durations = [], [max(2.2, len(s["line"]) / 13) for s in story["scenes"]]
         cinematic = cinema.ready(story)
         if cinematic:
-            cinema.render_video(story["scenes"], story["title"], durations, work / "video.mp4")
+            try:
+                cinema.render_video(story["scenes"], story["title"], durations, work / "video.mp4")
+            except Exception as exc:  # never miss a slot over character movement
+                print(f"::warning::Movement failed, rendering without it: {exc}")
+                still = [{k: v for k, v in s.items() if k != "pose"} for s in story["scenes"]]
+                cinema.render_video(still, story["title"], durations, work / "video.mp4")
         elif genre_of(story) == "town":
             toy3d.render_video(story["scenes"], story["title"], durations, work / "video.mp4", story.get("number", 1))
         else:  # every other story uses the flat 2D night style

@@ -12,7 +12,7 @@ LOOKS = {
                       "and necklaces, red silk dhoti, long curled monkey tail"),
     "hanuman": (f"adult Hanuman, a mighty muscular vanara hero, {HEROIC}, monkey face with reddish muzzle, "
                 "golden-tawny fur, golden crown, gold earrings and armlets, sacred thread, red silk dhoti, long "
-                "raised monkey tail, carrying a golden gada: a mace with one large rounded ornate head and no blade"),
+                "raised monkey tail, holding upright by its thick handle a large golden gada resting on his shoulder: a mace with one huge round ornate head and no blade"),
     "rama": (f"Lord Rama, a tall young prince, {HEROIC}, dusky blue-tinted skin, broad shoulders, long arms, large reddish-tinged lotus eyes, "
              "golden crown, yellow silk dhoti, gold ornaments, a great wooden bow and a quiver of arrows"),
     "rama_exile": (f"Lord Rama in forest exile, {HEROIC}, dusky blue-tinted skin, long arms, lotus eyes, matted "

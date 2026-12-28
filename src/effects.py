@@ -56,7 +56,7 @@ class Surface:
         normal = np.dstack([-dx, -dy, np.ones_like(dx)])
         self.normal = normal / np.linalg.norm(normal, axis=2, keepdims=True)
 
-    def relight(self, t: float) -> Image.Image:
+    def relight(self, t: float, base: Image.Image | None = None) -> Image.Image:
         """A slowly moving lamp: diffuse shading plus a highlight whose tightness follows roughness."""
         direction = np.array([np.cos(t * 0.7) * 0.6, -0.55, 0.65], np.float32)
         direction /= np.linalg.norm(direction)
@@ -66,8 +66,9 @@ class Surface:
         shine = np.clip(self.normal @ half, 0, 1) ** (2 / ROUGHNESS ** 4)
         gain = Image.fromarray((np.clip(0.93 + 0.11 * diffuse, 0, 1) * 255).astype(np.uint8))
         glint = Image.fromarray((shine * 16 * (1 - ROUGHNESS)).astype(np.uint8))
-        size = self.picture.size
-        lit = ImageChops.multiply(self.picture, Image.merge("RGB", [gain.resize(size, Image.Resampling.BILINEAR)] * 3))
+        base = base or self.picture
+        size = base.size
+        lit = ImageChops.multiply(base, Image.merge("RGB", [gain.resize(size, Image.Resampling.BILINEAR)] * 3))
         return ImageChops.add(lit, Image.merge("RGB", [glint.resize(size, Image.Resampling.BILINEAR)] * 3))
 
     def water(self, image: Image.Image, t: float) -> Image.Image:

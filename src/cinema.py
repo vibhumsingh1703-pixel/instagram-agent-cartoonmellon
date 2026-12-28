@@ -20,7 +20,7 @@ from pathlib import Path
 import requests
 from PIL import Image, ImageChops, ImageDraw, ImageEnhance, ImageFilter
 
-from src import agent, effects, render
+from src import agent, effects, motion, render
 from src.characters import DEITIES, LOOKS
 
 W, H, FPS = render.W, render.H, 30
@@ -63,7 +63,9 @@ def plan(story: dict) -> dict:
         + ". shots has exactly one object per narration line: {picture: 25-45 words of English describing only "
         "what is visible: the action, expression, place, light and framing that show THIS line; cast: 0-2 keys of "
         "the people visible, from " + ", ".join(LOOKS) + "; move: one of " + ", ".join(MOVES) + "; effect: one of "
-        + ", ".join(EFFECTS) + "}. The first shot is an extreme close-up of a face or a story object that makes the "
+        + ", ".join(EFFECTS) + "; motion: a SMALL movement a figure in the picture makes half a second later, such "
+        "as eyes closing, a gentle smile opening, the head tilting or turning a little, a hand lifting slightly, "
+        "hair and cloth swaying, in at most 20 words}. The first shot is an extreme close-up of a face or a story object that makes the "
         "viewer curious. Alternate close and wide shots. Heroes look strong and confident. Use a key from the list "
         "for every person who has one; describe minor people (crowds, soldiers) inside picture. Choose the right "
         "age and exile or royal form for the moment. From the day Rama leaves Ayodhya until he returns (forest, "
@@ -173,8 +175,9 @@ def direct(story: dict) -> dict:
                 (folder / f"portrait-{key}.png").write_bytes(portraits[key])
         god = planned["deity"] if planned["deity"] in LOOKS else {"gita": "krishna", "devi": "durga"}[planned["deity"]]
         shots = planned["shots"] + [{"picture": "majestic darshan, blessing pose, facing the viewer, golden divine "
-                                     "light behind", "cast": [god], "move": "push_in", "effect": "petals"}]
-        paths, spare, seen = [], None, {}
+                                     "light behind", "cast": [god], "move": "push_in", "effect": "petals",
+                                     "motion": "eyes gently close in blessing and the head bows very slightly"}]
+        paths, spare, seen, poses = [], None, {}, {}
         for i, shot in enumerate(shots):
             cast = "; ".join(LOOKS[c] for c in shot["cast"])
             references = [portraits[c] for c in shot["cast"] if c in portraits]
@@ -187,6 +190,15 @@ def direct(story: dict) -> dict:
                 path.write_bytes(image[0])
                 seen[path] = image[1]
                 spare = path
+                try:
+                    later = second_pose(image[0], str(shot.get("motion") or "eyes blink and the head tilts a little"),
+                                        shot["picture"] + ". " + cast)
+                except RuntimeError as exc:  # a shot without movement is still a good shot
+                    print(f"::warning::No movement for shot {i + 1}: {exc}")
+                    later = None
+                if later:
+                    poses[path] = folder / f"shot{i}-b.png"
+                    poses[path].write_bytes(later)
             elif spare and i not in (0, len(shots) - 1) and paths.count(None) == 0:
                 path = spare  # one weak shot may repeat the one before it
                 paths.append(None)
@@ -197,11 +209,23 @@ def direct(story: dict) -> dict:
         scenes = [dict(s) for s in story["scenes"]] + [{"line": " ".join(verse.split("\n")), "verse": verse}]
         for scene, shot, path in zip(scenes, shots, paths):
             scene.update(image=str(path), move=shot["move"], effect=shot["effect"], **seen.get(path, {}))
+            if path in poses:
+                scene["pose"] = str(poses[path])
         story = {**story, "scenes": scenes, "music": mood, "caption": story["caption"].rstrip() + "\n\n" + verse}
-        print(f"Cinematic pictures ready: {len(paths)} shots for {planned['deity']}.")
+        print(f"Cinematic pictures ready: {len(paths)} shots for {planned['deity']}, {len(poses)} with movement.")
     except (RuntimeError, ValueError, KeyError, TypeError, OSError, requests.RequestException) as exc:
         print(f"::warning::Cinematic pictures unavailable, using the 2D style: {exc}")
     return story
+
+
+def second_pose(image: bytes, change: str, expected: str) -> bytes | None:
+    """The same shot a moment later, or None if it cannot be drawn safely."""
+    prompt = ("Edit the reference image. Keep exactly the same characters, faces, costumes, background, lighting, "
+              f"framing and camera. Only change this, by a small amount: {change}. {STYLE}")
+    drawn = checked_picture(prompt, expected + ". Moment shown: " + change, (FAST, FAST), [_reference(image)])
+    if drawn and motion.alike(Image.open(io.BytesIO(image)), Image.open(io.BytesIO(drawn[0]))):
+        return drawn[0]
+    return None
 
 
 def ready(story: dict) -> bool:
@@ -307,12 +331,16 @@ def render_video(scenes: list[dict], title: str, durations: list[float], destina
     previous = None
     for index, (scene, seconds) in enumerate(zip(scenes, durations)):
         surface = effects.Surface(load(scene["image"]), scene.get("water_top"), scene.get("light"))
+        moving = None
+        if scene.get("pose"):
+            moving = motion.Poses(surface.picture, effects.Surface(load(scene["pose"])).picture)
         words = (scene.get("caption") or scene["line"]).split()
         chunks = [" ".join(words[i:i + 3]) for i in range(0, len(words), 3)]
         frames = max(1, round(seconds * FPS))
         for n in range(frames):
             t = n / FPS
-            picture = surface.water(surface.relight(t), t)
+            posed = moving.at(motion.weight(t)) if moving else None
+            picture = surface.water(surface.relight(t, posed), t)
             frame = frame_of(picture, scene["move"], render.ease(n / frames), t)
             frame = ImageChops.multiply(surface.air(frame, t), shade)
             particles(frame, scene["effect"], t, index)
