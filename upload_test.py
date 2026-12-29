@@ -20,13 +20,15 @@ def make(name, *args):
 
 test_picture = ["-f", "lavfi", "-i", "testsrc=s=720x1280:r=30:d=107"]
 tone = ["-f", "lavfi", "-i", "sine=d=107"]
-cases = [(f"ours{n}s", make(f"ours{n}", "-i", str(src), "-t", str(n))) for n in (40, 45, 50, 55, 59)]
-cases += [(f"plain{n}s", make(f"plain{n}", "-f", "lavfi", "-i", f"testsrc=s=720x1280:r=30:d={n}", "-f", "lavfi", "-i",
-                             f"sine=d={n}")) for n in (59, 75, 89)]
-for name, video in cases:
-    container = agent.meta_request("POST", f"{user}/media", data={"media_type": "REELS", "upload_type": "resumable",
+import time
+sha = subprocess.run(["git", "rev-parse", "FETCH_HEAD"], capture_output=True, text=True, check=True).stdout.strip()
+url = f"https://raw.githubusercontent.com/vibhumsingh1703-pixel/instagram-agent-cartoonmellon/{sha}/out/reel.mp4"
+for attempt in range(2):
+    container = agent.meta_request("POST", f"{user}/media", data={"media_type": "REELS", "video_url": url,
                                                                     "caption": "test"})["id"]
-    r = requests.post(f"https://rupload.facebook.com/ig-api-upload/{agent.GRAPH_VERSION}/{container}",
-                      headers={"Authorization": f"OAuth {agent.INSTAGRAM_ACCESS_TOKEN}", "offset": "0",
-                               "file_size": str(video.stat().st_size)}, data=video.read_bytes(), timeout=300)
-    print("RESULT", name, video.stat().st_size, r.status_code, r.text[:150])
+    for _ in range(36):
+        status = agent.meta_request("GET", container, params={"fields": "status_code,status"})
+        if status.get("status_code") != "IN_PROGRESS":
+            break
+        time.sleep(10)
+    print("RESULT by-link", attempt, status)
