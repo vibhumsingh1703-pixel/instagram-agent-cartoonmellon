@@ -39,7 +39,7 @@ GENRES = {
 SCHEDULE_SLOTS = {"40 7 * * *": "15:00", "30 8 * * *": "15:00", "30 9 * * *": "15:00",
                   "10 12 * * *": "19:30", "0 13 * * *": "19:30", "55 13 * * *": "19:30",
                   "10 14 * * *": "19:30", "25 14 * * *": "19:30"}
-BUILD_SECONDS = 900  # roughly how long writing, voicing and drawing a reel takes
+BUILD_SECONDS = 2400  # roughly how long writing, voicing and drawing a reel takes
 
 
 def slot_key(now: datetime, schedule_cron: str | None = None) -> str:
@@ -131,7 +131,7 @@ def record(ledger: dict, entry: dict) -> None:
     """Add a reel to the posting record and push it, so no later run repeats it."""
     ledger["reels"].append(entry)
     agent.write_json(LEDGER, ledger)
-    subprocess.run(["git", "add", "data/reels.json"], cwd=agent.ROOT, check=True)
+    subprocess.run(["git", "add", "data/reels.json", "data/series"], cwd=agent.ROOT, check=True)
     subprocess.run(["git", "-c", "user.name=github-actions[bot]", "-c",
                     "user.email=41898282+github-actions[bot]@users.noreply.github.com",
                     "commit", "-m", f"Record reel {entry['slot']}"], cwd=agent.ROOT, check=True)
@@ -256,7 +256,12 @@ def validate(story: dict) -> dict:
     return story
 
 
-def speak(text: str, destination: Path, model: str, voice: str) -> float:
+# slower and more hushed than the other reels
+HORROR_STYLE = ("A deep-voiced male horror storyteller: hushed, slow and tense, with real fear and suspense, "
+                "a clear pause between lines and a sharp rise on every shocking moment.")
+
+
+def speak(text: str, destination: Path, model: str, voice: str, style: str = TTS_STYLE) -> float:
     """Voice one line with a prebuilt Gemini voice and return its length."""
     for attempt in range(6):
         response = requests.post(
@@ -264,7 +269,7 @@ def speak(text: str, destination: Path, model: str, voice: str) -> float:
             headers={"x-goog-api-key": agent.GEMINI_API_KEY},
             json={"model": model,
                   "input": [{"type": "user_input", "content": [{"type": "text", "text": text,
-                                                           "annotations": [{"type": "speech_metadata", "style": TTS_STYLE}]}]}],
+                                                           "annotations": [{"type": "speech_metadata", "style": style}]}]}],
                   "response_format": {"type": "audio"},
                   "generation_config": {"speech_config": [{"voice": voice}]}},
             timeout=180,
@@ -314,7 +319,8 @@ def narrate(lines: list[str], work: Path, genre: str) -> tuple[list[Path], list[
         try:
             # the older backup model has no extended voices
             chosen = "Puck" if name == "en-us-mako" and "2.5" in model else name
-            total = speak("\n\n".join(lines), voice, model, chosen)
+            extra = {"style": HORROR_STYLE} if genre == "horror" else {}
+            total = speak("\n\n".join(lines), voice, model, chosen, **extra)
             print(f"Narrator: {chosen}")
             return [voice], scene_durations(lines, total, find_pauses(voice))
         except RuntimeError as exc:
@@ -364,7 +370,9 @@ def build(story: dict, destination: Path, voiced: bool) -> None:
         if not cinematic:
             render.sound_bed(durations, work / "bed.wav")
         else:
-            devotion.music(story.get("music", "devotional"), sum(durations), work / "bed.wav")
+            accents = [sum(durations[:i]) for i, s in enumerate(story["scenes"]) if s.get("hook")]
+            mood = "horror" if story.get("genre") == "horror" else story.get("music", "devotional")
+            devotion.music(mood, sum(durations), work / "bed.wav", accents)
         command = ["ffmpeg", "-y", "-loglevel", "error", "-i", str(work / "video.mp4"), "-i", str(work / "bed.wav")]
         filters, labels, start = [], "[1:a]", 0.0
         for i, voice in enumerate(voices):
@@ -488,7 +496,7 @@ def main() -> None:
     print(json.dumps({"genre": genre, "title": story["title"], "dry_run": dry_run}, ensure_ascii=False))
     if dry_run:
         return
-    record(ledger, {"slot": slot, "genre": genre, "idea": idea, "title": story["title"], "media_id": media_id,
+    record(ledger, {"slot": slot, "genre": genre, "idea": story.get("idea", idea), "title": story["title"], "media_id": media_id,
                     "score": 0, "published_at": now.isoformat()})
 
 

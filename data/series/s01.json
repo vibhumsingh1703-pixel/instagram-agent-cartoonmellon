@@ -1,0 +1,779 @@
+{
+ "id": "s01",
+ "title": "सातवाँ दीया",
+ "looks": {
+  "raghu": "Raghu, a thin young Indian man of twenty four, messy black hair, large frightened eyes, maroon woollen shawl over a checked shirt",
+  "amma": "Amma, a small old Indian village woman, grey hair under a dark green sari pallu, deep wrinkles, red bindi, nose pin, gold bangles",
+  "chhaya": "a spirit wearing Amma's face: old woman in a dark green sari with red bindi, ashen skin, pale white glowing eyes, unnatural wide smile",
+  "pandit": "Pandit Haridas, a very old thin priest with white hair, yellow tilak lines on his forehead, saffron-orange shawl, rudraksha beads",
+  "raghu_child": "Raghu as a child of six, round face, messy black hair, small maroon shawl"
+ },
+ "parts": [
+  {
+   "caption": "सातवाँ दीया | भाग 1/4\nरात के बाद कालीपुर में कोई जवाब क्यों नहीं देता?\n\nलोककथा से प्रेरित काल्पनिक कहानी। चित्र और वॉइसओवर AI की सहायता से बनाए गए हैं।\n#horrorstory #hindistory #kahani #डरावनीकहानी",
+   "scenes": [
+    {
+     "line": "कालीपुर में सूरज डूबने के बाद, किसी की आवाज़ का जवाब देना मना है।",
+     "picture": "extreme close-up of a young man's terrified eye reflecting a tiny oil lamp flame in the dark",
+     "cast": [
+      "raghu"
+     ],
+     "move": "push_in",
+     "effect": "dust",
+     "motion": "the eye widens, the pupil trembles and a tear gathers",
+     "hook": true
+    },
+    {
+     "line": "आठ साल बाद रघु उसी गाँव लौटा, जहाँ से उसे रातोंरात भेजा गया था।",
+     "picture": "a young man with a cloth bag walking alone on a dirt path into a dark mud-house village at dusk, seen from behind",
+     "cast": [
+      "raghu"
+     ],
+     "move": "tilt_up",
+     "effect": "dust",
+     "motion": "walks slowly forward into the village, shawl swaying",
+     "hook": false
+    },
+    {
+     "line": "हर दरवाज़े पर दीया जल रहा था, पर एक भी इंसान बाहर नहीं था।",
+     "picture": "empty village lane at blue dusk, every closed wooden door has a lit clay lamp beside it, long shadows",
+     "cast": [],
+     "move": "pan_left",
+     "effect": "fireflies",
+     "motion": "lamp flames flicker and a door slowly closes",
+     "hook": false
+    },
+    {
+     "line": "अम्मा ने उसे देखा, और गले लगाने से पहले उसके पाँव देखे।",
+     "picture": "old woman at a half open wooden door looking down warily at the young man's feet, lamp light on her face",
+     "cast": [
+      "amma",
+      "raghu"
+     ],
+     "move": "push_in",
+     "effect": "dust",
+     "motion": "she looks down at his feet then slowly raises her eyes",
+     "hook": true
+    },
+    {
+     "line": "पाँव सीधे थे। तब जाकर अम्मा ने साँस ली और उसे अंदर खींच लिया।",
+     "picture": "old woman pulling the young man by his arm inside a mud house, urgent, warm lamp light",
+     "cast": [
+      "amma",
+      "raghu"
+     ],
+     "move": "push_in",
+     "effect": "dust",
+     "motion": "she grabs his arm and pulls him inside, glancing back outside",
+     "hook": false
+    },
+    {
+     "line": "अंदर सात दीये रखे थे। छह जल रहे थे। सातवाँ बुझा हुआ था।",
+     "picture": "row of seven clay lamps on a soot-black wall shelf, six burning and the last one cold and smoking",
+     "cast": [],
+     "move": "pan_right",
+     "effect": "embers",
+     "motion": "six flames flicker while smoke curls from the seventh",
+     "hook": true
+    },
+    {
+     "line": "रघु ने पूछा, सातवाँ किसका है? अम्मा का हाथ वहीं रुक गया।",
+     "picture": "close-up of the old woman's wrinkled hand frozen above a brass plate with a round roti, bangles",
+     "cast": [
+      "amma"
+     ],
+     "move": "push_in",
+     "effect": "dust",
+     "motion": "the hand stops mid air and begins to tremble",
+     "hook": false
+    },
+    {
+     "line": "उसने बस इतना कहा, आज रात कोई भी बुलाए, बोलना मत।",
+     "picture": "old woman holding a finger to her lips very close to the young man's face, both lit by one lamp",
+     "cast": [
+      "amma",
+      "raghu"
+     ],
+     "move": "push_in",
+     "effect": "dust",
+     "motion": "she raises a finger to her lips and leans closer",
+     "hook": true
+    },
+    {
+     "line": "अगर मैं भी बुलाऊँ, तब भी नहीं।",
+     "picture": "extreme close-up of the old woman's serious wet eyes in flickering light",
+     "cast": [
+      "amma"
+     ],
+     "move": "push_in",
+     "effect": "dust",
+     "motion": "eyes fill with tears, one slow blink",
+     "hook": false
+    },
+    {
+     "line": "आधी रात को तीन बार दस्तक हुई।",
+     "picture": "heavy wooden door with iron latch in darkness, thin blue moonlight through the cracks, a shadow of feet beneath",
+     "cast": [],
+     "move": "push_in",
+     "effect": "dust",
+     "motion": "the door shakes with three knocks and dust falls",
+     "hook": true
+    },
+    {
+     "line": "रघु, बेटा, दरवाज़ा खोल। मैं बाहर रह गई हूँ।",
+     "picture": "young man sitting up on a rope cot in the dark, staring at the door in horror",
+     "cast": [
+      "raghu"
+     ],
+     "move": "push_in",
+     "effect": "dust",
+     "motion": "sits up sharply from the cot and turns his head to the door",
+     "hook": false
+    },
+    {
+     "line": "वो आवाज़ अम्मा की थी। पर अम्मा तो पास की खाट पर सो रही थी।",
+     "picture": "young man looking at a second rope cot where the old woman sleeps under a blanket, moonlight stripe",
+     "cast": [
+      "raghu",
+      "amma"
+     ],
+     "move": "pan_left",
+     "effect": "dust",
+     "motion": "turns slowly toward the sleeping woman",
+     "hook": false
+    },
+    {
+     "line": "उसने धीरे से चादर हटाई। खाट खाली थी।",
+     "picture": "close-up of the young man's hand lifting a blanket off an empty rope cot with only a pillow",
+     "cast": [
+      "raghu"
+     ],
+     "move": "tilt_down",
+     "effect": "dust",
+     "motion": "the hand pulls the blanket away revealing the empty cot",
+     "hook": true
+    },
+    {
+     "line": "तभी छत के कोने के अँधेरे से फुसफुसाहट आई, खोलना मत।",
+     "picture": "dark upper corner of a mud room with wooden beams, two faint white eyes of a crouching old woman figure in shadow",
+     "cast": [
+      "chhaya"
+     ],
+     "move": "tilt_up",
+     "effect": "dust",
+     "motion": "the eyes open in the darkness and the head tilts",
+     "hook": true
+    },
+    {
+     "line": "बाहर भी अम्मा। अंदर भी अम्मा।",
+     "picture": "split composition: moonlit window with an old woman's face outside the bars, and the same face in shadow inside",
+     "cast": [
+      "chhaya",
+      "amma"
+     ],
+     "move": "push_in",
+     "effect": "dust",
+     "motion": "both faces slowly turn toward the viewer",
+     "hook": false
+    },
+    {
+     "line": "और सातवाँ दीया अपने आप जल उठा, नीली लौ के साथ।",
+     "picture": "a single clay lamp igniting with an eerie blue flame, young man's shocked face behind it",
+     "cast": [
+      "raghu"
+     ],
+     "move": "push_in",
+     "effect": "embers",
+     "motion": "a blue flame bursts up and the man recoils",
+     "hook": true
+    },
+    {
+     "line": "रघु ने किसके लिए कुंडी खोली? जानिए अगले भाग में।",
+     "picture": "trembling hand on an iron door latch, blue light on the fingers, door beginning to open into fog",
+     "cast": [
+      "raghu"
+     ],
+     "move": "push_in",
+     "effect": "dust",
+     "motion": "the hand slowly slides the latch and the door creaks open",
+     "hook": false
+    }
+   ]
+  },
+  {
+   "caption": "सातवाँ दीया | भाग 2/4\nघर में रोटी बनाने वाली कौन थी?\n\nलोककथा से प्रेरित काल्पनिक कहानी। चित्र और वॉइसओवर AI की सहायता से बनाए गए हैं।\n#horrorstory #hindistory #kahani #डरावनीकहानी",
+   "scenes": [
+    {
+     "line": "रघु ने कुंडी खोली, और बाहर कोई नहीं था। सिर्फ़ गीले पाँव के निशान।",
+     "picture": "wet muddy footprints on a moonlit doorstep leading INTO the house, no person",
+     "cast": [],
+     "move": "tilt_up",
+     "effect": "dust",
+     "motion": "mist drifts while a new footprint appears",
+     "hook": true
+    },
+    {
+     "line": "निशान बाहर से अंदर आ रहे थे, और उलटे पाँव के थे।",
+     "picture": "close-up of backward-turned muddy footprints crossing a clay floor toward a cot",
+     "cast": [],
+     "move": "pan_right",
+     "effect": "dust",
+     "motion": "one more backward footprint presses into the floor",
+     "hook": false
+    },
+    {
+     "line": "सुबह अम्मा चूल्हे पर रोटी सेंक रही थी, जैसे कुछ हुआ ही नहीं।",
+     "picture": "old woman calmly cooking a round roti on a clay stove in morning smoke light",
+     "cast": [
+      "amma"
+     ],
+     "move": "push_in",
+     "effect": "dust",
+     "motion": "she flips the roti on the pan and smiles faintly",
+     "hook": false
+    },
+    {
+     "line": "अम्मा बोली, रात को तू नींद में चल रहा था।",
+     "picture": "old woman speaking softly while handing a brass plate to the young man seated on the floor",
+     "cast": [
+      "amma",
+      "raghu"
+     ],
+     "move": "push_in",
+     "effect": "dust",
+     "motion": "she hands him the plate, he stares at her without taking it",
+     "hook": false
+    },
+    {
+     "line": "पर रघु की नज़र उसके पैरों पर थी। उन पर ताज़ी कीचड़ लगी थी।",
+     "picture": "close-up of an old woman's bare feet with silver anklets covered in fresh wet mud beside a clay stove",
+     "cast": [],
+     "move": "push_in",
+     "effect": "dust",
+     "motion": "the muddy toes curl under the sari",
+     "hook": true
+    },
+    {
+     "line": "वो भागा पंडित हरिदास के पास, गाँव के आखिरी मंदिर में।",
+     "picture": "young man running through a misty village toward an old stone temple with a bell",
+     "cast": [
+      "raghu"
+     ],
+     "move": "pan_left",
+     "effect": "dust",
+     "motion": "runs forward, shawl flying, looks over his shoulder",
+     "hook": false
+    },
+    {
+     "line": "पंडित ने सुनते ही मंदिर के किवाड़ बंद कर दिए।",
+     "picture": "old priest slamming shut tall carved temple doors, shafts of light, dust",
+     "cast": [
+      "pandit"
+     ],
+     "move": "push_in",
+     "effect": "dust",
+     "motion": "pushes both heavy doors closed and turns around",
+     "hook": true
+    },
+    {
+     "line": "तीस साल से कालीपुर में एक छाया है। वो अपनों की आवाज़ पहनती है।",
+     "picture": "a tall dark shadow of an old woman on a red temple wall lit by rows of small lamps, priest in foreground",
+     "cast": [
+      "pandit"
+     ],
+     "move": "tilt_up",
+     "effect": "embers",
+     "motion": "the shadow on the wall stretches and moves on its own",
+     "hook": false
+    },
+    {
+     "line": "जिसने एक बार भी जवाब दिया, वो उसका चेहरा ले लेती है।",
+     "picture": "a pale featureless face slowly forming the features of an old woman in darkness",
+     "cast": [
+      "chhaya"
+     ],
+     "move": "push_in",
+     "effect": "dust",
+     "motion": "the features ripple into place and the eyes open",
+     "hook": true
+    },
+    {
+     "line": "रघु काँप गया। तो घर में रोटी कौन बना रही थी?",
+     "picture": "extreme close-up of the young man's sweating face, lamp flame in his pupils",
+     "cast": [
+      "raghu"
+     ],
+     "move": "push_in",
+     "effect": "dust",
+     "motion": "swallows hard and his eyes dart sideways",
+     "hook": false
+    },
+    {
+     "line": "पंडित ने उसे एक दीया दिया। छाया के पास इसकी लौ नीली हो जाती है।",
+     "picture": "old priest placing a small burning clay lamp into the young man's cupped hands",
+     "cast": [
+      "pandit",
+      "raghu"
+     ],
+     "move": "push_in",
+     "effect": "dust",
+     "motion": "the priest places the lamp in his hands, the flame dances",
+     "hook": true
+    },
+    {
+     "line": "शाम को रघु ने दीया अम्मा के पास रखा। लौ पीली रही।",
+     "picture": "clay lamp with steady yellow flame near the old woman's face as she sleeps sitting",
+     "cast": [
+      "amma"
+     ],
+     "move": "push_in",
+     "effect": "dust",
+     "motion": "she breathes gently, the yellow flame stays steady",
+     "hook": false
+    },
+    {
+     "line": "अम्मा असली थी। तो उसके पैरों पर कीचड़ क्यों थी?",
+     "picture": "old woman opening her eyes and looking at the young man with deep sorrow",
+     "cast": [
+      "amma",
+      "raghu"
+     ],
+     "move": "push_in",
+     "effect": "dust",
+     "motion": "opens her eyes and turns to him",
+     "hook": false
+    },
+    {
+     "line": "अम्मा रो पड़ी। रात को मैं तुझे ढूँढने कुएँ तक गई थी।",
+     "picture": "old woman crying, holding the young man's face with both hands",
+     "cast": [
+      "amma",
+      "raghu"
+     ],
+     "move": "push_in",
+     "effect": "dust",
+     "motion": "lifts both hands to his face as tears fall",
+     "hook": true
+    },
+    {
+     "line": "मुझे ढूँढने? रघु तो पूरी रात घर के अंदर था।",
+     "picture": "young man stepping back confused in a dim room, old woman reaching for him",
+     "cast": [
+      "raghu",
+      "amma"
+     ],
+     "move": "pull_out",
+     "effect": "dust",
+     "motion": "steps backward shaking his head",
+     "hook": false
+    },
+    {
+     "line": "तभी पंडित दरवाज़े पर आया, और रघु के हाथ का दीया नीला पड़ गया।",
+     "picture": "old priest smiling in a dark doorway, the lamp in the foreground burning bright blue",
+     "cast": [
+      "pandit"
+     ],
+     "move": "push_in",
+     "effect": "embers",
+     "motion": "the priest slowly smiles wider as the blue flame flickers",
+     "hook": true
+    },
+    {
+     "line": "जो पंडित सामने खड़ा था, वो असली पंडित नहीं था। अगला भाग कल।",
+     "picture": "extreme close-up of the priest's face with pale white glowing eyes and a wide grin",
+     "cast": [
+      "pandit"
+     ],
+     "move": "push_in",
+     "effect": "dust",
+     "motion": "the eyes turn white and the grin widens",
+     "hook": false
+    }
+   ]
+  },
+  {
+   "caption": "सातवाँ दीया | भाग 3/4\nकुएँ पर सातवाँ नाम किसका था?\n\nलोककथा से प्रेरित काल्पनिक कहानी। चित्र और वॉइसओवर AI की सहायता से बनाए गए हैं।\n#horrorstory #hindistory #kahani #डरावनीकहानी",
+   "scenes": [
+    {
+     "line": "नकली पंडित ने रघु की माँ की आवाज़ में कहा, बेटा, इधर आ।",
+     "picture": "an old priest with white glowing eyes stretching out a thin hand in a dark doorway",
+     "cast": [
+      "pandit"
+     ],
+     "move": "push_in",
+     "effect": "dust",
+     "motion": "reaches out his hand and tilts his head unnaturally",
+     "hook": true
+    },
+    {
+     "line": "रघु ने होंठ भींच लिए। जवाब देना, यानी अपना चेहरा देना।",
+     "picture": "young man clamping his own hand over his mouth, eyes wide, blue light",
+     "cast": [
+      "raghu"
+     ],
+     "move": "push_in",
+     "effect": "dust",
+     "motion": "presses his hand hard over his mouth and shakes his head",
+     "hook": false
+    },
+    {
+     "line": "अम्मा ने जलता दीया उठाया और चिल्लाई, भाग!",
+     "picture": "old woman thrusting a burning lamp forward fiercely, shouting, sparks",
+     "cast": [
+      "amma"
+     ],
+     "move": "push_in",
+     "effect": "embers",
+     "motion": "swings the lamp forward and shouts",
+     "hook": true
+    },
+    {
+     "line": "रघु खेतों से होता हुआ उसी पुराने कुएँ पर पहुँचा।",
+     "picture": "young man running across a dry moonlit field toward an old stone well under a dead tree",
+     "cast": [
+      "raghu"
+     ],
+     "move": "pan_right",
+     "effect": "fireflies",
+     "motion": "runs toward the well and stops at its edge",
+     "hook": false
+    },
+    {
+     "line": "कुएँ के अंदर से खाँसने की आवाज़ आई। वो असली पंडित था।",
+     "picture": "looking down into a deep stone well, the old priest sitting at the bottom looking up weakly, one shaft of moonlight",
+     "cast": [
+      "pandit"
+     ],
+     "move": "push_in",
+     "effect": "dust",
+     "motion": "coughs and slowly raises his head to look up",
+     "hook": true
+    },
+    {
+     "line": "पंडित बोला, मुझे यहाँ तीन दिन से किसी ने नहीं देखा।",
+     "picture": "close-up of the tired old priest inside the dim well, dusty face",
+     "cast": [
+      "pandit"
+     ],
+     "move": "push_in",
+     "effect": "dust",
+     "motion": "speaks weakly and lifts one trembling hand",
+     "hook": false
+    },
+    {
+     "line": "तो सुबह रघु को दीया किसने दिया था? छाया ने।",
+     "picture": "young man's shocked face looking at the small clay lamp in his hand beside the well",
+     "cast": [
+      "raghu"
+     ],
+     "move": "push_in",
+     "effect": "dust",
+     "motion": "stares at the lamp and nearly drops it",
+     "hook": true
+    },
+    {
+     "line": "वो उससे कुछ दिखवाना चाहती थी।",
+     "picture": "a tall shadow with white eyes watching silently from behind the dead tree",
+     "cast": [
+      "chhaya"
+     ],
+     "move": "pan_left",
+     "effect": "dust",
+     "motion": "leans out from behind the tree and watches",
+     "hook": false
+    },
+    {
+     "line": "कुएँ के पत्थर पर सात नाम खुदे थे। छह कटे हुए।",
+     "picture": "ancient mossy well stone with seven rows of scratched marks, six of them struck through, lamp light",
+     "cast": [],
+     "move": "tilt_down",
+     "effect": "dust",
+     "motion": "the lamp light moves across the scratched stone",
+     "hook": true
+    },
+    {
+     "line": "सातवाँ नाम था रघु। तारीख़ अठारह साल पुरानी।",
+     "picture": "young man's fingertips tracing the last scratched mark on a mossy stone",
+     "cast": [
+      "raghu"
+     ],
+     "move": "push_in",
+     "effect": "dust",
+     "motion": "fingers trace the mark slowly and then jerk away",
+     "hook": false
+    },
+    {
+     "line": "पंडित की आँखें भर आईं। तुझे याद नहीं, तू छह साल का था।",
+     "picture": "the priest looking up from the well with tearful eyes",
+     "cast": [
+      "pandit"
+     ],
+     "move": "push_in",
+     "effect": "dust",
+     "motion": "eyes fill with tears and he looks away",
+     "hook": false
+    },
+    {
+     "line": "उस रात एक बच्चे ने अपनी माँ की आवाज़ को जवाब दिया था।",
+     "picture": "a small boy opening a wooden door at night into blue fog, seen from behind",
+     "cast": [
+      "raghu_child"
+     ],
+     "move": "push_in",
+     "effect": "dust",
+     "motion": "the child pushes the door open and steps into the fog",
+     "hook": true
+    },
+    {
+     "line": "और एक घंटे बाद वो लौट आया। बिल्कुल ठीक। मुस्कुराता हुआ।",
+     "picture": "the small boy standing in the doorway smiling calmly, fog behind him",
+     "cast": [
+      "raghu_child"
+     ],
+     "move": "push_in",
+     "effect": "dust",
+     "motion": "slowly smiles and blinks",
+     "hook": false
+    },
+    {
+     "line": "रघु ने घबराकर दीया अपने चेहरे के पास किया।",
+     "picture": "young man slowly raising a clay lamp toward his own face in the dark",
+     "cast": [
+      "raghu"
+     ],
+     "move": "push_in",
+     "effect": "dust",
+     "motion": "raises the lamp slowly to his face",
+     "hook": true
+    },
+    {
+     "line": "कुएँ के पानी में उसकी परछाईं उसे देख रही थी।",
+     "picture": "dark well water reflecting the young man's face, the reflection smiling while ripples spread",
+     "cast": [
+      "raghu"
+     ],
+     "move": "tilt_down",
+     "effect": "dust",
+     "motion": "ripples spread and the reflection smiles",
+     "hook": false
+    },
+    {
+     "line": "और लौ नीली हो गई।",
+     "picture": "extreme close-up of a clay lamp flame turning deep blue in front of the young man's eye",
+     "cast": [
+      "raghu"
+     ],
+     "move": "push_in",
+     "effect": "embers",
+     "motion": "the flame turns blue and the eye widens",
+     "hook": true
+    },
+    {
+     "line": "क्या छाया खुद रघु है? आखिरी भाग कल।",
+     "picture": "young man's face half lit blue, one eye glowing faintly white",
+     "cast": [
+      "raghu"
+     ],
+     "move": "push_in",
+     "effect": "dust",
+     "motion": "slowly lifts his eyes to the viewer, one eye begins to glow",
+     "hook": false
+    }
+   ]
+  },
+  {
+   "caption": "सातवाँ दीया | भाग 4/4\nक्या असली बेटा घर लौटेगा?\n\nलोककथा से प्रेरित काल्पनिक कहानी। चित्र और वॉइसओवर AI की सहायता से बनाए गए हैं।\n#horrorstory #hindistory #kahani #डरावनीकहानी",
+   "scenes": [
+    {
+     "line": "रघु अठारह साल से जिसे अपना चेहरा समझता था, वो उधार का था।",
+     "picture": "young man touching his own face while looking into a cracked brass mirror, one eye pale",
+     "cast": [
+      "raghu"
+     ],
+     "move": "push_in",
+     "effect": "dust",
+     "motion": "touches his cheek slowly with shaking fingers",
+     "hook": true
+    },
+    {
+     "line": "जो बच्चा उस रात लौटा था, वो रघु नहीं, छाया थी।",
+     "picture": "a small boy asleep on a rope cot with a faint tall shadow rising from him on the wall",
+     "cast": [
+      "raghu_child"
+     ],
+     "move": "tilt_up",
+     "effect": "dust",
+     "motion": "the shadow on the wall rises while the child sleeps",
+     "hook": false
+    },
+    {
+     "line": "अम्मा पीछे खड़ी थी। उसने कहा, मुझे पहले दिन से पता था।",
+     "picture": "old woman standing behind the young man by the moonlit well, calm and sad",
+     "cast": [
+      "amma",
+      "raghu"
+     ],
+     "move": "push_in",
+     "effect": "dust",
+     "motion": "she steps closer and places a hand on his shoulder",
+     "hook": true
+    },
+    {
+     "line": "माँ अपने बच्चे की करवट पहचानती है। तू वो नहीं था।",
+     "picture": "close-up of the old woman's gentle tearful eyes",
+     "cast": [
+      "amma"
+     ],
+     "move": "push_in",
+     "effect": "dust",
+     "motion": "slow blink, a tear rolls down",
+     "hook": false
+    },
+    {
+     "line": "फिर भी मैंने तुझे रोटी खिलाई, क्योंकि तू भूखा था।",
+     "picture": "memory: the old woman feeding roti with her hand to a small boy by a warm stove",
+     "cast": [
+      "amma",
+      "raghu_child"
+     ],
+     "move": "push_in",
+     "effect": "embers",
+     "motion": "she lifts a piece of roti to the child's mouth and he eats",
+     "hook": false
+    },
+    {
+     "line": "और धीरे-धीरे तू सच में मेरा बेटा बन गया।",
+     "picture": "memory: the old woman hugging the small boy tightly in warm lamp light",
+     "cast": [
+      "amma",
+      "raghu_child"
+     ],
+     "move": "pull_out",
+     "effect": "dust",
+     "motion": "she pulls the child into a hug and rocks him",
+     "hook": false
+    },
+    {
+     "line": "तभी कुएँ से एक छोटी आवाज़ आई, अम्मा, बहुत ठंड है।",
+     "picture": "old stone well at night with pale light rising from deep inside, old woman turning toward it",
+     "cast": [
+      "amma"
+     ],
+     "move": "push_in",
+     "effect": "fireflies",
+     "motion": "she turns sharply toward the well",
+     "hook": true
+    },
+    {
+     "line": "असली रघु अब भी अँधेरे में इंतज़ार कर रहा था।",
+     "picture": "a small boy sitting hugging his knees in a dim blue glow at the bottom of a well, looking up",
+     "cast": [
+      "raghu_child"
+     ],
+     "move": "tilt_up",
+     "effect": "dust",
+     "motion": "lifts his head and looks up",
+     "hook": false
+    },
+    {
+     "line": "पंडित बोला, एक ही लौट सकता है। किसी एक को रुकना होगा।",
+     "picture": "old priest holding a lamp, grave face, young man and dark sky behind",
+     "cast": [
+      "pandit",
+      "raghu"
+     ],
+     "move": "push_in",
+     "effect": "dust",
+     "motion": "raises one finger and speaks gravely",
+     "hook": true
+    },
+    {
+     "line": "रघु ने अम्मा को देखा, और पहली बार उसे जवाब दिया।",
+     "picture": "young man and old woman facing each other, forehead nearly touching, lamp between",
+     "cast": [
+      "raghu",
+      "amma"
+     ],
+     "move": "push_in",
+     "effect": "dust",
+     "motion": "he takes her hands and nods",
+     "hook": false
+    },
+    {
+     "line": "अम्मा, तेरा बेटा घर आएगा।",
+     "picture": "young man smiling through tears, soft blue light",
+     "cast": [
+      "raghu"
+     ],
+     "move": "push_in",
+     "effect": "dust",
+     "motion": "smiles gently while a tear falls",
+     "hook": true
+    },
+    {
+     "line": "वो सातवाँ दीया लेकर कुएँ में उतर गया।",
+     "picture": "young man climbing down stone steps into a well holding a burning lamp, seen from above",
+     "cast": [
+      "raghu"
+     ],
+     "move": "tilt_down",
+     "effect": "embers",
+     "motion": "steps down one stone step after another with the lamp",
+     "hook": false
+    },
+    {
+     "line": "नीली लौ सुनहरी हुई, और पूरा गाँव रोशनी से भर गया।",
+     "picture": "golden light bursting upward from a stone well lighting a whole dark village",
+     "cast": [],
+     "move": "pull_out",
+     "effect": "embers",
+     "motion": "golden light rushes up and spreads across the sky",
+     "hook": true
+    },
+    {
+     "line": "सुबह अम्मा की गोद में छह साल का रघु सो रहा था।",
+     "picture": "old woman sitting at dawn with a sleeping small boy in her lap beside the well",
+     "cast": [
+      "amma",
+      "raghu_child"
+     ],
+     "move": "push_in",
+     "effect": "petals",
+     "motion": "she strokes the sleeping child's hair",
+     "hook": false
+    },
+    {
+     "line": "कालीपुर में अब दस्तक बंद हो गई।",
+     "picture": "peaceful village at sunrise, open doors, smoke from stoves",
+     "cast": [],
+     "move": "pan_left",
+     "effect": "petals",
+     "motion": "smoke rises and doors swing open",
+     "hook": false
+    },
+    {
+     "line": "पर आज रात, बच्चे ने पूछा, अम्मा, भैया बाहर क्यों बुला रहा है?",
+     "picture": "the small boy sitting up on a cot at night staring at the closed door",
+     "cast": [
+      "raghu_child"
+     ],
+     "move": "push_in",
+     "effect": "dust",
+     "motion": "sits up and points to the door",
+     "hook": true
+    },
+    {
+     "line": "और बाहर से रघु की आवाज़ आई, अम्मा, रोटी बनी है क्या?",
+     "picture": "moonlit wooden door from outside, young man's silhouette with one softly glowing eye, hand raised to knock",
+     "cast": [
+      "raghu"
+     ],
+     "move": "push_in",
+     "effect": "fireflies",
+     "motion": "raises his hand and knocks softly, head turning to the viewer",
+     "hook": true
+    }
+   ]
+  }
+ ]
+}

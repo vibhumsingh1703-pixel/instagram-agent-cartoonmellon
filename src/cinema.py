@@ -163,7 +163,9 @@ def direct(story: dict) -> dict:
         print("::warning::Cinematic pictures are off: Cloudflare secrets are missing.")
         return story
     try:
-        planned = plan(story)
+        written = story.get("shots")  # a series part comes with its shots already written
+        planned = {"shots": written, "deity": "rama", "looks": story["looks"]} if written else plan(story)
+        style = story.get("style", STYLE)
         genre = story.get("genre", "mythology")
         mood, verse = DEITIES[planned["deity"]]
         if genre != "mythology":  # history and legends do not end on a deity's verse
@@ -173,17 +175,21 @@ def direct(story: dict) -> dict:
         folder.mkdir(parents=True, exist_ok=True)
         folder = Path(tempfile.mkdtemp(dir=folder))
         portraits: dict[str, bytes] = {}
+        kept = Path(story["portraits"]) if story.get("portraits") else None  # same faces in every part
         # A portrait of each recurring character keeps the same face from shot to shot.
         for key in dict.fromkeys(c for shot in planned["shots"] for c in shot["cast"]):
-            saved = agent.ROOT / "assets/characters" / f"{key}.png"
+            saved = (kept or agent.ROOT / "assets/characters") / f"{key}.png"
             if saved.exists():
                 portraits[key] = _reference(saved.read_bytes())
                 continue
-            image = checked_picture(f"Character portrait, waist up, plain soft background: {looks[key]}. {STYLE}",
+            image = checked_picture(f"Character portrait, waist up, plain soft background: {looks[key]}. {style}",
                                     looks[key], (FAST, FAST), [])
             if image:
                 portraits[key] = _reference(image[0])
                 (folder / f"portrait-{key}.png").write_bytes(portraits[key])
+                if kept:
+                    kept.mkdir(parents=True, exist_ok=True)
+                    (kept / f"{key}.png").write_bytes(portraits[key])
         shots = list(planned["shots"])
         if verse:
             god = planned["deity"] if planned["deity"] in LOOKS else {"gita": "krishna", "devi": "durga"}[planned["deity"]]
@@ -196,8 +202,9 @@ def direct(story: dict) -> dict:
             references = [portraits[c] for c in shot["cast"] if c in portraits]
             prompt = (shot["picture"] + ". " + (f"Characters: {cast}. " if cast else "")
                       + ("Keep each face and costume exactly as in the reference images. " if references else "")
-                      + STYLE)
-            image = checked_picture(prompt, shot["picture"] + ". " + cast, (FAST, FAST, FAST), references)
+                      + style)
+            tries = (FAST, FAST) if written else (FAST, FAST, FAST)
+            image = checked_picture(prompt, shot["picture"] + ". " + cast, tries, references)
             if image:
                 path = folder / f"shot{i}.png"
                 path.write_bytes(image[0])
@@ -213,7 +220,7 @@ def direct(story: dict) -> dict:
                     if later:
                         poses[path] = folder / f"shot{i}-b.png"
                         poses[path].write_bytes(later)
-            elif spare and i not in (0, len(shots) - 1) and paths.count(None) == 0:
+            elif spare and i not in (0, len(shots) - 1) and paths.count(None) < max(1, len(shots) // 6):
                 path = spare  # one weak shot may repeat the one before it
                 paths.append(None)
             else:
@@ -342,7 +349,7 @@ def particles(frame: Image.Image, kind: str, t: float, seed: int) -> None:
 
 
 def _shade() -> Image.Image:
-    """Darker edges and foot so the subject and the words stand out."""
+    """Darker edges and foot so the subject stands out."""
     small = Image.new("L", (108, 192), 255)
     pixels = small.load()
     for y in range(192):
@@ -353,34 +360,17 @@ def _shade() -> Image.Image:
     return Image.merge("RGB", [small.resize((W, H), Image.Resampling.BILINEAR)] * 3)
 
 
-def _words(draw: ImageDraw.ImageDraw, text: str, y: float, size: int, colour) -> float:
-    """Centred text wrapped to the frame; returns where the next block may start."""
-    font = render.font(size, text)
-    rows: list[str] = []
-    for word in text.split():
-        if rows and draw.textlength(f"{rows[-1]} {word}", font=font) <= W - 150:
-            rows[-1] += f" {word}"
-        else:
-            rows.append(word)
-    for row in rows:
-        draw.text((W / 2, y), row, font=font, fill=colour, anchor="mm", stroke_width=4, stroke_fill=(12, 8, 6))
-        y += size * 1.45
-    return y
-
-
 def render_video(scenes: list[dict], title: str, durations: list[float], destination: Path) -> None:
     shade = _shade()
     proc = subprocess.Popen(["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24",
                              "-s", f"{W}x{H}", "-r", str(FPS), "-i", "-", "-c:v", "libx264", "-preset", "veryfast",
-                             "-crf", "20", "-pix_fmt", "yuv420p", str(destination)], stdin=subprocess.PIPE)
+                             "-crf", "19", "-pix_fmt", "yuv420p", str(destination)], stdin=subprocess.PIPE)
     previous = None
     for index, (scene, seconds) in enumerate(zip(scenes, durations)):
         surface = effects.Surface(load(scene["image"]), scene.get("water_top"), scene.get("light"))
         moving = None
         if scene.get("pose"):
             moving = motion.Poses(surface.picture, effects.Surface(load(scene["pose"])).picture)
-        words = (scene.get("caption") or scene["line"]).split()
-        chunks = [" ".join(words[i:i + 3]) for i in range(0, len(words), 3)]
         frames = max(1, round(seconds * FPS))
         clip, rate = video.frames(scene["clip"]) if scene.get("clip") else ([], 0.0)
         for n in range(frames):
@@ -394,21 +384,10 @@ def render_video(scenes: list[dict], title: str, durations: list[float], destina
                 frame = frame_of(picture, scene["move"], render.ease(n / frames), t)
             frame = ImageChops.multiply(surface.air(frame, t), shade)
             particles(frame, scene["effect"], t, index)
-            if previous is not None and t < 0.35:  # dissolve from the last shot
-                frame = Image.blend(previous, frame, t / 0.35)
-            clean = frame
-            frame = frame.copy()
-            draw = ImageDraw.Draw(frame)
-            if index == 0 and t < 2.8:
-                _words(draw, title, 250, 80, (255, 232, 190))
-            if scene.get("verse"):
-                y = 1270.0
-                for part in scene["verse"].split("\n"):
-                    y = _words(draw, part, y, 56, (255, 222, 150))
-            else:
-                _words(draw, chunks[min(len(chunks) - 1, int(n / frames * len(chunks)))], 1430, 58, (255, 250, 240))
+            if previous is not None and t < 0.2:  # quick dissolve from the last shot
+                frame = Image.blend(previous, frame, t / 0.2)
             proc.stdin.write(frame.tobytes())
-        previous = clean
+        previous = frame
     proc.stdin.close()
     if proc.wait():
         raise RuntimeError("ffmpeg could not encode the video.")

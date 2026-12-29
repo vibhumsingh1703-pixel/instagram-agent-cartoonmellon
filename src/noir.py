@@ -469,6 +469,9 @@ def overlays() -> tuple[Image.Image, Image.Image]:
     return vignette, grain
 
 
+SHOW_TEXT = True  # the Hindu channel posts picture and voice only
+
+
 def caption(img: Image.Image, words: str, accent):
     d = ImageDraw.Draw(img)
     f = render.font(58, words)
@@ -550,9 +553,10 @@ def render_video(scenes: list[dict], title: str, durations: list[float], destina
                     d.line([(px, py), (px - 6, py + 34)], fill=colour, width=2)
                 elif weather != "fireflies" or math.sin(t * 3 + x) > -0.3:
                     d.ellipse((px - r, py - r, px + r, py + r), fill=colour)
-            if index == 0 and t < 2.6:
+            if SHOW_TEXT and index == 0 and t < 2.6:
                 title_card(img, title, number)
-            caption(img, chunks[min(len(chunks) - 1, int(n / frames * len(chunks)))], accent)
+            if SHOW_TEXT:
+                caption(img, chunks[min(len(chunks) - 1, int(n / frames * len(chunks)))], accent)
             if t < 0.25:  # soft cut from black
                 img = img.point(lambda v, f=0.35 + 2.6 * t: int(v * f))
             proc.stdin.write(img.tobytes())

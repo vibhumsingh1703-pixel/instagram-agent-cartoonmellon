@@ -8,10 +8,11 @@ from __future__ import annotations
 import json
 import os
 import time
+from datetime import datetime
 
 import requests
 
-from src import cinema, reel
+from src import cinema, noir, reel, series
 
 EDITORIAL_BRIEF = """
 CartoonMellon is a respectful, accessible Hindi storytelling channel about Hindu wisdom.
@@ -43,10 +44,38 @@ reel.GENRES["mythology"] = (
 )
 
 
-def choose_hindu_genre(_reels: list[dict]) -> str:
-    """Take turns: scripture, history, then a horror legend."""
-    last = next((r.get("genre") for r in reversed(_reels) if r.get("genre") in KINDS), None)
-    return KINDS[(KINDS.index(last) + 1) % len(KINDS)] if last else KINDS[0]
+EVENING = 17  # from this hour the run belongs to the 7:30 PM horror series
+_next_topic = reel.next_topic
+
+
+def choose_hindu_genre(_reels: list[dict], hour: int | None = None) -> str:
+    """Evenings carry the horror series; afternoons take turns between scripture and history."""
+    if (datetime.now(reel.agent.TZ).hour if hour is None else hour) >= EVENING:
+        return "horror"
+    last = next((r.get("genre") for r in reversed(_reels) if r.get("genre") in ("mythology", "history")), None)
+    return "history" if last == "mythology" else "mythology"
+
+
+def next_topic(reels: list[dict], today: str, genre: str, skip_manual: bool = False) -> dict | None:
+    if genre == "horror":
+        return {"genre": genre, "idea": series.next_part(reels)}
+    return _next_topic(reels, today, genre, skip_manual)
+
+
+def make_story(genre: str, reels: list[dict], trends: str | None, idea: str | None = None) -> dict:
+    if genre == "horror" and str(idea).startswith("series:"):
+        try:
+            story = cinema.direct(series.story(idea, reels))
+            if cinema.ready(story):
+                return story
+        except (RuntimeError, ValueError, KeyError, OSError, requests.RequestException) as exc:
+            print(f"::warning::Series part unavailable: {exc}")
+        # the part waits for the next evening; tonight gets a single legend instead
+        spare = _next_topic(reels, datetime.now(reel.agent.TZ).date().isoformat(), "horror")
+        idea = spare["idea"] if spare else "a new Indian village ghost legend"
+        story = cinema.direct(write_hindu_story(genre, reels, trends, idea))
+        return {**story, "idea": idea}
+    return cinema.direct(write_hindu_story(genre, reels, trends, idea))
 
 
 def write_hindu_story(genre: str, reels: list[dict], _trends: str | None,
@@ -116,7 +145,9 @@ def main() -> None:
     if os.getenv("GENRE") not in KINDS:
         os.environ.pop("GENRE", None)
     reel.choose_genre = choose_hindu_genre
-    reel.write_story = lambda *args: cinema.direct(write_hindu_story(*args))
+    reel.next_topic = next_topic
+    reel.write_story = make_story
+    noir.SHOW_TEXT = False
     # Trends are intentionally excluded from subject selection for scripture-led content.
     reel.research_instagram_trends = lambda: None
     reel.viral_research.research = lambda _user_id, _genre: ""

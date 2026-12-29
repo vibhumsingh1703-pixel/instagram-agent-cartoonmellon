@@ -64,9 +64,33 @@ def _save(track: np.ndarray, destination: Path) -> None:
         out.writeframes((track * 32767).astype(np.int16).tobytes())
 
 
-def music(mood: str, seconds: float, destination: Path) -> None:
+def _horror(seconds: float, accents: list[float]) -> np.ndarray:
+    """Low drone, wind and a heartbeat, with a sting on every hook."""
+    rng = np.random.default_rng(int(seconds * 1000))
+    t = _time(seconds)
+    swell = 0.6 + 0.4 * np.sin(2 * np.pi * 0.07 * t)
+    track = 0.10 * swell * (np.sin(2 * np.pi * 55 * t) + np.sin(2 * np.pi * 58.3 * t) + 0.4 * np.sin(2 * np.pi * 110.7 * t))
+    wind = np.convolve(rng.normal(0, 1, len(t)), np.ones(60) / 60, mode="same")
+    track += 0.12 * wind * (0.5 + 0.5 * np.sin(2 * np.pi * 0.11 * t + 1))
+    for beat in np.arange(0.4, seconds, 1.25):
+        _add(track, beat, 0.22 * _drum(True))
+        _add(track, beat + 0.28, 0.14 * _drum(True))
+    for start in accents:
+        s = _time(1.6)
+        cluster = sum(np.sin(2 * np.pi * f * s * (1 + 0.01 * np.sin(2 * np.pi * 7 * s))) for f in (622, 659, 932))
+        _add(track, max(0.0, start - 0.05), 0.09 * cluster * np.exp(-s * 3.2) * np.minimum(s / 0.01, 1))
+        _add(track, max(0.0, start - 0.05), 0.5 * _drum(True))
+    return track
+
+
+def music(mood: str, seconds: float, destination: Path, accents: list[float] | None = None) -> None:
     if mood == "silent":
         _save(np.zeros(int(seconds * RATE) + 1), destination)
+        return
+    if mood == "horror":
+        track = _horror(seconds, accents or [])[: int(seconds * RATE) + 1]
+        track *= 0.3 / max(1e-6, np.abs(track).max())
+        _save(track, destination)
         return
     base, scale, note, drum = MOODS.get(mood, MOODS["devotional"])
     rng = np.random.default_rng(int(seconds * 1000))
