@@ -13,7 +13,7 @@ ROOT = Path(__file__).resolve().parents[1]
 load_dotenv(ROOT / ".env")
 TZ = ZoneInfo(os.getenv("INSTAGRAM_TIMEZONE", "Asia/Kolkata"))
 INSTAGRAM_ACCESS_TOKEN = os.getenv("INSTAGRAM_ACCESS_TOKEN", "")
-INSTAGRAM_USERNAME = os.getenv("INSTAGRAM_USERNAME", "cartoonmellon").strip().lstrip("@")
+INSTAGRAM_USERNAME = os.getenv("INSTAGRAM_USERNAME", "raatkekisse._.__").strip().lstrip("@")
 GRAPH_VERSION = os.getenv("INSTAGRAM_GRAPH_VERSION", "v27.0")
 GRAPH_ROOT = f"https://graph.facebook.com/{GRAPH_VERSION}"
 REPOSITORY = os.getenv("GITHUB_REPOSITORY", "vibhumsingh1703-pixel/instagram-agent-cartoonmellon")

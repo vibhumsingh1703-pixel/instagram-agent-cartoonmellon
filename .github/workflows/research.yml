@@ -17,6 +17,6 @@ jobs:
       - name: Show what today's research finds
         env:
           INSTAGRAM_ACCESS_TOKEN: ${{ secrets.INSTAGRAM_ACCESS_TOKEN }}
-          INSTAGRAM_USERNAME: "cartoonmellon"
+          INSTAGRAM_USERNAME: "raatkekisse._.__"
         run: |
           python -c "from src import agent, viral_research as v; print(v.research(agent.resolve_instagram_user_id(), 'town'))"
