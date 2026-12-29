@@ -19,6 +19,7 @@ def test_parts_are_posted_in_order():
 
 
 def test_a_part_that_cannot_be_drawn_is_kept_for_tomorrow(monkeypatch):
+    monkeypatch.setattr(hindu_reel, "prebuilt", lambda idea: None)  # never read the live saved reel
     monkeypatch.setattr(hindu_reel.cinema, "direct", lambda story: story)
     monkeypatch.setattr(hindu_reel, "write_hindu_story", lambda *a: {"title": "t", "scenes": [{"line": "क"}]})
     story = hindu_reel.make_story("horror", [], None, "series:s01:1")
