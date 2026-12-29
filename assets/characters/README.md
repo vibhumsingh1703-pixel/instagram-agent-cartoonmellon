@@ -6,7 +6,7 @@ Used as the reference face and costume in every reel.
 
 <img src="hanuman.png" width="360">
 
-adult Hanuman, a mighty muscular vanara hero, strong, calm, bold and confident, monkey face with reddish muzzle, golden-tawny fur, golden crown, gold earrings and armlets, sacred thread, red silk dhoti, long raised monkey tail, carrying a golden gada: a mace with one large rounded ornate head and no blade
+adult Hanuman, a mighty muscular vanara hero, strong, calm, bold and confident, monkey face with reddish muzzle, golden-tawny fur, golden crown, gold earrings and armlets, sacred thread, red silk dhoti, long raised monkey tail, holding upright by its thick handle a large golden gada resting on his shoulder: a mace with one huge round ornate head and no blade
 
 ## Hanuman Child
 
