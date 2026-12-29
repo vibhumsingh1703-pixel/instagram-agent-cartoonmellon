@@ -323,7 +323,7 @@ def narrate(lines: list[str], work: Path, genre: str) -> tuple[list[Path], list[
             total = speak("\n\n".join(lines), voice, model, chosen, **extra)
             print(f"Narrator: {chosen}")
             return [voice], scene_durations(lines, total, find_pauses(voice))
-        except RuntimeError as exc:
+        except (RuntimeError, requests.RequestException) as exc:
             print(f"{model} unavailable, trying the next voice option: {exc}")
 
     # eSpeak NG is installed on the GitHub runner; it needs no API key or paid service.

@@ -116,15 +116,21 @@ def write_hindu_story(genre: str, reels: list[dict], _trends: str | None,
         + "using the supplied setting, people, camera and props fields."
     )
     for attempt in range(5):
-        response = requests.post(
-            f"https://generativelanguage.googleapis.com/v1beta/models/{reel.agent.GEMINI_MODEL}:generateContent",
-            headers={"x-goog-api-key": reel.agent.GEMINI_API_KEY},
-            json={
-                "contents": [{"role": "user", "parts": [{"text": prompt}]}],
-                "generationConfig": {"responseMimeType": "application/json", "temperature": 0.75},
-            },
-            timeout=90,
-        )
+        try:
+            response = requests.post(
+                f"https://generativelanguage.googleapis.com/v1beta/models/{reel.agent.GEMINI_MODEL}:generateContent",
+                headers={"x-goog-api-key": reel.agent.GEMINI_API_KEY},
+                json={
+                    "contents": [{"role": "user", "parts": [{"text": prompt}]}],
+                    "generationConfig": {"responseMimeType": "application/json", "temperature": 0.75},
+                },
+                timeout=90,
+            )
+        except requests.RequestException as exc:  # a slow reply must not end the run
+            if attempt == 4:
+                raise RuntimeError("Hindu story generation timed out.") from exc
+            time.sleep(20)
+            continue
         if response.status_code not in (429, 500, 502, 503) or attempt == 4:
             break
         time.sleep(30 * (attempt + 1))
