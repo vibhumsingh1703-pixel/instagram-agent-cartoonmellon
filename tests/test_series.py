@@ -49,3 +49,16 @@ def test_horror_sound_covers_the_reel(tmp_path):
     devotion.music("horror", 5.0, tmp_path / "bed.wav", [0.0, 2.5])
     with wave.open(str(tmp_path / "bed.wav")) as audio:
         assert audio.getnframes() / audio.getframerate() >= 5.0
+
+
+def test_a_reviewed_render_is_posted_as_it_is(monkeypatch, tmp_path):
+    files = {"out/reel.json": json.dumps({"idea": "series:s01:1", "title": "t", "caption": "c", "genre": "horror",
+                                          "scenes": [{"line": "क"}]}).encode(), "out/reel.mp4": b"video"}
+    monkeypatch.delenv("DRY_RUN", raising=False)
+    monkeypatch.setattr(hindu_reel, "_preview", files.get)
+    monkeypatch.setattr(hindu_reel.subprocess, "run", lambda *a, **k: type("R", (), {"returncode": 0})())
+    monkeypatch.setattr(hindu_reel.reel, "OUTPUT", tmp_path)
+    story = hindu_reel.make_story("horror", [], None, "series:s01:1")
+    hindu_reel.reel.build(story, tmp_path / "reel.mp4", voiced=True)
+    assert (tmp_path / "reel.mp4").read_bytes() == b"video"
+    assert hindu_reel.prebuilt("series:s01:2") is None

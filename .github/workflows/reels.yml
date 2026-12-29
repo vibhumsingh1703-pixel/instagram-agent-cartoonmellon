@@ -72,6 +72,8 @@ jobs:
           git rm -rfq --cached .
           git add -f out/reel.mp4
           if [ -d out/art ]; then git add -f out/art; fi
+          if [ -f out/reel.json ]; then git add -f out/reel.json; fi
+          for face in data/series/*/*.png; do [ -f "$face" ] && git add -f "$face"; done
           git -c user.name=github-actions[bot] -c user.email=41898282+github-actions[bot]@users.noreply.github.com commit -qm "Latest test reel"
           git push -f origin preview
       - name: Keep a copy of the video

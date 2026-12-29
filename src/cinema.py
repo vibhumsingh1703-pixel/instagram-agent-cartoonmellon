@@ -364,7 +364,7 @@ def render_video(scenes: list[dict], title: str, durations: list[float], destina
     shade = _shade()
     proc = subprocess.Popen(["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24",
                              "-s", f"{W}x{H}", "-r", str(FPS), "-i", "-", "-c:v", "libx264", "-preset", "veryfast",
-                             "-crf", "19", "-pix_fmt", "yuv420p", str(destination)], stdin=subprocess.PIPE)
+                             "-crf", "19", "-maxrate", "7M", "-bufsize", "14M", "-pix_fmt", "yuv420p", str(destination)], stdin=subprocess.PIPE)
     previous = None
     for index, (scene, seconds) in enumerate(zip(scenes, durations)):
         surface = effects.Surface(load(scene["image"]), scene.get("water_top"), scene.get("light"))

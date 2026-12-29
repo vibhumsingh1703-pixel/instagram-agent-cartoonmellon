@@ -5,6 +5,7 @@ import base64
 import json
 import os
 import re
+import shutil
 import subprocess
 import tempfile
 import time
@@ -349,6 +350,9 @@ def genre_of(story: dict) -> str:
 
 
 def build(story: dict, destination: Path, voiced: bool) -> None:
+    if story.get("prebuilt"):
+        shutil.copy(story["prebuilt"], destination)
+        return
     with tempfile.TemporaryDirectory() as tmp:
         work = Path(tmp)
         if voiced:

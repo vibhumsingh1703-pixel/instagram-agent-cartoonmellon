@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import json
 import os
+import subprocess
 import time
 from datetime import datetime
 
@@ -62,12 +63,54 @@ def next_topic(reels: list[dict], today: str, genre: str, skip_manual: bool = Fa
     return _next_topic(reels, today, genre, skip_manual)
 
 
+def _preview(name: str) -> bytes | None:
+    """A file from the branch where test renders are kept."""
+    result = subprocess.run(["git", "show", f"FETCH_HEAD:{name}"], cwd=reel.agent.ROOT, capture_output=True)
+    return result.stdout if result.returncode == 0 else None
+
+
+def prebuilt(idea: str) -> dict | None:
+    """This part, if it was already rendered for review: post that exact file rather than drawing it again."""
+    if os.getenv("DRY_RUN", "").lower() == "true":
+        return None
+    fetch = subprocess.run(["git", "fetch", "-q", "origin", "preview"], cwd=reel.agent.ROOT, capture_output=True)
+    if fetch.returncode:
+        return None
+    note, video = _preview("out/reel.json"), _preview("out/reel.mp4")
+    if not (note and video) or json.loads(note).get("idea") != idea:
+        return None
+    story = json.loads(note)
+    reel.OUTPUT.mkdir(exist_ok=True)
+    path = reel.OUTPUT / "prebuilt.mp4"
+    path.write_bytes(video)
+    name = idea.split(":")[1]
+    for key in series.load(name)["looks"]:  # keep the same faces for the next parts
+        face = _preview(f"data/series/{name}/{key}.png")
+        if face:
+            (series.FOLDER / name).mkdir(parents=True, exist_ok=True)
+            (series.FOLDER / name / f"{key}.png").write_bytes(face)
+    return {**story, "prebuilt": str(path)}
+
+
+def keep_note(story: dict) -> dict:
+    """Say which part a test render holds, so the evening run can post it."""
+    if str(story.get("idea", "")).startswith("series:") and cinema.ready(story):
+        reel.OUTPUT.mkdir(exist_ok=True)
+        note = {"genre": "horror", "idea": story["idea"], "title": story["title"], "caption": story["caption"],
+                "scenes": [{"line": s["line"]} for s in story["scenes"]]}
+        (reel.OUTPUT / "reel.json").write_text(json.dumps(note, ensure_ascii=False), encoding="utf-8")
+    return story
+
+
 def make_story(genre: str, reels: list[dict], trends: str | None, idea: str | None = None) -> dict:
     if genre == "horror" and str(idea).startswith("series:"):
+        ready = prebuilt(idea)
+        if ready:
+            return ready
         try:
             story = cinema.direct(series.story(idea, reels))
             if cinema.ready(story):
-                return story
+                return keep_note(story)
         except (RuntimeError, ValueError, KeyError, OSError, requests.RequestException) as exc:
             print(f"::warning::Series part unavailable: {exc}")
         # the part waits for the next evening; tonight gets a single legend instead
