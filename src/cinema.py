@@ -197,6 +197,8 @@ def direct(story: dict) -> dict:
                           "cast": [god], "move": "push_in", "effect": "petals",
                           "motion": "raises the right hand in blessing, smiles and blinks slowly"})
         paths, spare, seen, poses = [], None, {}, {}
+        frightening = (" (A horror film shot: eerie spirits, glowing eyes and frightening faces are intended and are not "
+                       "disrespectful or a defect.)" if genre == "horror" else "")
         for i, shot in enumerate(shots):
             cast = "; ".join(looks[c] for c in shot["cast"])
             references = [portraits[c] for c in shot["cast"] if c in portraits]
@@ -204,7 +206,7 @@ def direct(story: dict) -> dict:
                       + ("Keep each face and costume exactly as in the reference images. " if references else "")
                       + style)
             tries = (FAST, FAST) if written else (FAST, FAST, FAST)
-            image = checked_picture(prompt, shot["picture"] + ". " + cast, tries, references)
+            image = checked_picture(prompt, shot["picture"] + ". " + cast + frightening, tries, references)
             if image:
                 path = folder / f"shot{i}.png"
                 path.write_bytes(image[0])

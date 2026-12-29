@@ -392,8 +392,24 @@ def build(story: dict, destination: Path, voiced: bool) -> None:
         subprocess.run(command, check=True)
 
 
+def host(video: Path) -> str:
+    """Put the video on a throwaway branch of this public repository and return its web link."""
+    def git(*args: str, data: str | None = None) -> str:
+        who = {"GIT_AUTHOR_NAME": "github-actions[bot]", "GIT_COMMITTER_NAME": "github-actions[bot]",
+               "GIT_AUTHOR_EMAIL": "41898282+github-actions[bot]@users.noreply.github.com",
+               "GIT_COMMITTER_EMAIL": "41898282+github-actions[bot]@users.noreply.github.com"}
+        return subprocess.run(["git", *args], cwd=agent.ROOT, input=data, capture_output=True, text=True,
+                              check=True, env={**os.environ, **who}).stdout.strip()
+
+    blob = git("hash-object", "-w", str(video))
+    tree = git("mktree", data=f"100644 blob {blob}\treel.mp4\n")
+    commit = git("commit-tree", tree, "-m", "Video waiting to be posted")
+    git("push", "-qf", "origin", f"{commit}:refs/heads/outbox")
+    return f"https://raw.githubusercontent.com/{os.environ['GITHUB_REPOSITORY']}/{commit}/reel.mp4"
+
+
 def publish(user_id: str, caption: str, video: Path, dry_run: bool) -> str:
-    """Upload straight to Meta (resumable upload), so no public hosting is needed."""
+    """Upload straight to Meta; if it refuses the upload, let it fetch the video by web link instead."""
     for attempt in range(3):  # Meta sometimes fails a good upload; a fresh container usually works
         container = agent.meta_request("POST", f"{user_id}/media", data={
             "media_type": "REELS", "upload_type": "resumable", "caption": caption, "thumb_offset": "500"})["id"]
@@ -405,8 +421,13 @@ def publish(user_id: str, caption: str, video: Path, dry_run: bool) -> str:
         )
         if upload.ok:
             break
-        if attempt == 2:
-            raise RuntimeError(f"Reel upload failed (HTTP {upload.status_code}): {upload.text[:300]}")
+        if attempt == 2:  # longer videos are often refused this way but accepted by link
+            if not os.getenv("GITHUB_REPOSITORY"):
+                raise RuntimeError(f"Reel upload failed (HTTP {upload.status_code}): {upload.text[:300]}")
+            print("Direct upload refused; asking Instagram to fetch the video by link.")
+            container = agent.meta_request("POST", f"{user_id}/media", data={
+                "media_type": "REELS", "video_url": host(video), "caption": caption, "thumb_offset": "500"})["id"]
+            break
         print(f"Upload failed (HTTP {upload.status_code}); trying again.")
         time.sleep(30)
     for _ in range(40):

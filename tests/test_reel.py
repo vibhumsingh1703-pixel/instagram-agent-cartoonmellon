@@ -111,3 +111,22 @@ def test_early_runs_wait_for_their_slot():
     assert slot == "2026-12-24-15:00"
     assert reel.wait_seconds(early, slot) == 90 * 60 - reel.BUILD_SECONDS
     assert reel.wait_seconds(early.replace(hour=16), slot) == 0
+
+
+def test_a_refused_upload_is_sent_by_link(monkeypatch, tmp_path):
+    calls = []
+
+    def meta(method, path, **kwargs):
+        calls.append((path, kwargs.get("data")))
+        return {"id": "box", "status_code": "FINISHED"}
+
+    refused = type("R", (), {"ok": False, "status_code": 400, "text": "no"})()
+    monkeypatch.setenv("GITHUB_REPOSITORY", "o/r")
+    monkeypatch.setattr(reel.agent, "meta_request", meta)
+    monkeypatch.setattr(reel.requests, "post", lambda *a, **k: refused)
+    monkeypatch.setattr(reel.time, "sleep", lambda s: None)
+    monkeypatch.setattr(reel, "host", lambda video: "https://example/reel.mp4")
+    video = tmp_path / "v.mp4"
+    video.write_bytes(b"x")
+    assert reel.publish("u", "c", video, True) == "box"
+    assert any(data and data.get("video_url") == "https://example/reel.mp4" for _, data in calls)
