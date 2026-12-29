@@ -517,6 +517,9 @@ def main() -> None:
         record(ledger, {"slot": f"{slot}-manual", "genre": genre, "idea": idea, "title": story["title"],
                         "manual": True, "score": 0, "published_at": now.isoformat()})
         return main()  # the slot still gets an automatic reel, from the next topic
+    if cron and not dry_run:  # a reel that is ready early still goes out at its slot
+        due = datetime.strptime(slot, "%Y-%m-%d-%H:%M").replace(tzinfo=agent.TZ)
+        time.sleep(max(0.0, (due - datetime.now(agent.TZ)).total_seconds()))
     media_id = publish(user_id, story["caption"], video, dry_run)
     print(json.dumps({"genre": genre, "title": story["title"], "dry_run": dry_run}, ensure_ascii=False))
     if dry_run:
