@@ -20,11 +20,9 @@ def make(name, *args):
 
 test_picture = ["-f", "lavfi", "-i", "testsrc=s=720x1280:r=30:d=107"]
 tone = ["-f", "lavfi", "-i", "sine=d=107"]
-cases = [("plain107s", make("plain107s", *test_picture, *tone)),
-         ("first30s", make("first30s", "-i", str(src), "-t", "30")),
-         ("first10s", make("first10s", "-i", str(src), "-t", "10")),
-         ("our-picture-tone", make("pt", "-i", str(src), *tone, "-map", "0:v", "-map", "1:a", "-shortest")),
-         ("test-picture-our-sound", make("ts", *test_picture, "-i", str(src), "-map", "0:v", "-map", "1:a", "-shortest"))]
+cases = [(f"ours{n}s", make(f"ours{n}", "-i", str(src), "-t", str(n))) for n in (40, 45, 50, 55, 59)]
+cases += [(f"plain{n}s", make(f"plain{n}", "-f", "lavfi", "-i", f"testsrc=s=720x1280:r=30:d={n}", "-f", "lavfi", "-i",
+                             f"sine=d={n}")) for n in (59, 75, 89)]
 for name, video in cases:
     container = agent.meta_request("POST", f"{user}/media", data={"media_type": "REELS", "upload_type": "resumable",
                                                                     "caption": "test"})["id"]
