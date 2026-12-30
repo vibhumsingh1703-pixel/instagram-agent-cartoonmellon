@@ -331,10 +331,11 @@ OPEN_SECONDS = 2.4
 
 
 def scariest(scenes: list[dict]) -> str:
-    """The most frightening picture after the first: glowing eyes if there are any, else a later hook."""
-    later = scenes[1:]
-    pick = next((s for s in later if "glow" in str(s.get("picture", "")).lower() and "eye" in s["picture"].lower()), None)
+    """The most frightening picture to open on: glowing eyes, else a face at a hook. Never the closing twist."""
+    later = scenes[1:-1]
     hooks = [s for s in later if s.get("hook")]
+    pick = next((s for s in later if "glow" in str(s.get("picture", "")).lower() and "eye" in s["picture"].lower()), None)
+    pick = pick or next((s for s in hooks if "face" in str(s.get("picture", "")).lower()), None)
     return (pick or (hooks[len(hooks) // 2] if hooks else scenes[0]))["image"]
 
 

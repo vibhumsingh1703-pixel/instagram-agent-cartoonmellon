@@ -86,8 +86,10 @@ def test_captions_are_english_with_five_hashtags():
 
 def test_the_scariest_face_opens_the_reel(tmp_path):
     scenes = [{"image": "a", "picture": "a door"}, {"image": "b", "picture": "mud", "hook": True},
-              {"image": "c", "picture": "an old woman with glowing white eyes"}]
-    assert cinema.scariest(scenes) == "c" and cinema.scariest(scenes[:2]) == "b"
+              {"image": "c", "picture": "an old woman with glowing white eyes"},
+              {"image": "d", "picture": "a priest with glowing eyes", "hook": True}]
+    assert cinema.scariest(scenes) == "c"  # never the closing twist
+    assert cinema.scariest([scenes[0], scenes[1], scenes[3]]) == "b"
     frame = cinema.Image.new("RGB", (86, 153), (120, 40, 40))
     frame.save(tmp_path / "face.png")
     clip = tmp_path / "reel.mp4"
