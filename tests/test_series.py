@@ -74,3 +74,10 @@ def test_a_reviewed_render_is_posted_as_it_is(monkeypatch, tmp_path):
     hindu_reel.reel.build(story, tmp_path / "reel.mp4", voiced=True)
     assert (tmp_path / "reel.mp4").read_bytes() == b"video"
     assert hindu_reel.prebuilt("series:s01:2") is None
+
+
+def test_captions_are_english_with_five_hashtags():
+    for part in series.load("s01")["parts"]:
+        caption = part["caption"]
+        assert caption.count("#") == 5 and "AI-generated" in caption
+        assert sum(c.isascii() for c in caption) / len(caption) > 0.9

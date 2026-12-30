@@ -76,9 +76,14 @@ def prebuilt(idea: str) -> dict | None:
     if not (note and video) or json.loads(note).get("idea") != idea:
         return None
     story = json.loads(note)
+    story["caption"] = series.load(idea.split(":")[1])["parts"][int(idea.split(":")[2]) - 1]["caption"]
     reel.OUTPUT.mkdir(exist_ok=True)
     path = reel.OUTPUT / "prebuilt.mp4"
     path.write_bytes(video)
+    for key in series.cast():  # a face first drawn in the test render stays the same from now on
+        face = _preview(f"data/series/cast/{key}.png")
+        if face and not (series.CAST / f"{key}.png").exists():
+            (series.CAST / f"{key}.png").write_bytes(face)
     return {**story, "prebuilt": str(path)}
 
 
