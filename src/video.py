@@ -14,7 +14,7 @@ import cv2
 from PIL import Image
 
 SPACE = "zerogpu-aoti/wan2-2-fp8da-aoti-faster"
-SECONDS = 3.5
+SECONDS = 2.5  # shorter clips use less of the free allowance, so more shots can move
 
 
 class OutOfTime(RuntimeError):

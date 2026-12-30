@@ -259,11 +259,12 @@ def second_pose(image: bytes, change: str, expected: str) -> bytes | None:
 
 
 def animate_shots(paths: list[Path], shots: list[dict], folder: Path) -> dict[int, Path]:
-    """Video clips for as many shots as the free time allows: the opening first, then the rest in order."""
+    """Video clips for as many shots as the free time allows. Only shots with people, the hooks first."""
     clips: dict[int, Path] = {}
     try:
         client = video.connect()
-        for i, (path, shot) in enumerate(zip(paths, shots)):
+        for i in movement_order(shots[:len(paths)]):
+            path, shot = paths[i], shots[i]
             clip = video.animate(client, path, str(shot.get("motion") or "walks forward and blinks"),
                                  folder / f"shot{i}.mp4")
             moments = video.sample(str(clip))
@@ -278,6 +279,12 @@ def animate_shots(paths: list[Path], shots: list[dict], folder: Path) -> dict[in
     except (video.OutOfTime, RuntimeError, ValueError, KeyError, OSError, requests.RequestException) as exc:
         print(f"::warning::Character movement stopped after {len(clips)} shots: {exc}")
     return clips
+
+
+def movement_order(shots: list[dict]) -> list[int]:
+    """Which shots to animate: none without a person; the opening, then hooks, then the rest."""
+    people = [i for i, s in enumerate(shots) if s.get("cast")]
+    return sorted(people, key=lambda i: (i != 0, not shots[i].get("hook"), i))
 
 
 def ready(story: dict) -> bool:

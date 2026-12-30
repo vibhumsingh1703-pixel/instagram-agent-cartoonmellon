@@ -99,3 +99,8 @@ def test_the_scariest_face_opens_the_reel(tmp_path):
     seconds = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", str(clip)],
                              capture_output=True, text=True, check=True).stdout
     assert 1.9 < float(seconds) < 2.2
+
+
+def test_free_movement_is_spent_on_people_at_hooks_first():
+    shots = [{"cast": []}, {"cast": ["raghu"]}, {"cast": [], "hook": True}, {"cast": ["amma"], "hook": True}]
+    assert cinema.movement_order(shots) == [3, 1]
