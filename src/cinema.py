@@ -12,6 +12,7 @@ import json
 import math
 import os
 import random
+import shutil
 import subprocess
 import tempfile
 import time
@@ -20,7 +21,7 @@ from pathlib import Path
 import requests
 from PIL import Image, ImageChops, ImageDraw, ImageEnhance, ImageFilter
 
-from src import agent, effects, motion, render, video
+from src import agent, devotion, effects, motion, render, video
 from src.characters import DEITIES, LOOKS
 
 W, H, FPS = render.W, render.H, 30
@@ -324,6 +325,50 @@ def jolt(frame: Image.Image, t: float) -> Image.Image:
     if t < 0.12:
         frame = Image.blend(frame, Image.new("RGB", (W, H), (215, 235, 255)), 0.55 * (1 - t / 0.12))
     return frame
+
+
+OPEN_SECONDS = 2.4
+
+
+def scariest(scenes: list[dict]) -> str:
+    """The most frightening picture after the first: glowing eyes if there are any, else a later hook."""
+    later = scenes[1:]
+    pick = next((s for s in later if "glow" in str(s.get("picture", "")).lower() and "eye" in s["picture"].lower()), None)
+    hooks = [s for s in later if s.get("hook")]
+    return (pick or (hooks[len(hooks) // 2] if hooks else scenes[0]))["image"]
+
+
+def cold_open(scenes: list[dict], video_path: Path, seconds: float = OPEN_SECONDS) -> None:
+    """Put a short silent-voiced flash of the scariest moment, with stings, in front of the finished reel."""
+    face = load(scariest(scenes))
+    shade = _shade()
+    with tempfile.TemporaryDirectory() as tmp:
+        work = Path(tmp)
+        proc = subprocess.Popen(["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24",
+                                 "-s", f"{W}x{H}", "-r", str(FPS), "-i", "-", "-c:v", "libx264", "-crf", "18",
+                                 "-pix_fmt", "yuv420p", str(work / "open.mp4")], stdin=subprocess.PIPE)
+        total = round(seconds * FPS)
+        for n in range(total):
+            t = n / FPS
+            zoom = 1.02 + 0.10 * t / seconds + (0.28 if t >= seconds * 0.55 else 0.0)  # snaps close half way
+            cw, ch = W / zoom, H / zoom
+            frame = face.transform((W, H), Image.Transform.AFFINE,
+                                   (cw / W, 0, (W - cw) / 2, 0, ch / H, (H - ch) * 0.3), Image.Resampling.BICUBIC)
+            frame = ImageChops.multiply(frame, shade)
+            proc.stdin.write(jolt(frame, t if t < seconds * 0.55 else t - seconds * 0.55).tobytes())
+        proc.stdin.close()
+        if proc.wait():
+            raise RuntimeError("ffmpeg could not encode the opening.")
+        devotion.music("horror", seconds, work / "open.wav", [0.0, seconds * 0.55])
+        subprocess.run(
+            ["ffmpeg", "-y", "-loglevel", "error", "-i", str(work / "open.mp4"), "-i", str(work / "open.wav"),
+             "-i", str(video_path), "-filter_complex",
+             f"[1:a]volume=1.6,aresample=44100,aformat=channel_layouts=mono,atrim=0:{seconds}[oa];"
+             "[2:a]aresample=44100,aformat=channel_layouts=mono[ra];[0:v][oa][2:v][ra]concat=n=2:v=1:a=1[v][a]",
+             "-map", "[v]", "-map", "[a]", "-c:v", "libx264", "-preset", "veryfast", "-crf", "19", "-maxrate", "7M",
+             "-bufsize", "14M", "-pix_fmt", "yuv420p", "-r", str(FPS), "-c:a", "aac", "-b:a", "128k",
+             "-movflags", "+faststart", str(work / "joined.mp4")], check=True)
+        shutil.move(work / "joined.mp4", video_path)
 
 
 def load(path: str) -> Image.Image:

@@ -111,5 +111,5 @@ def story(idea: str, reels: list[dict]) -> dict:
     data = load(name)
     part = data["parts"][int(number) - 1]
     return {"genre": "horror", "idea": idea, "title": f"{data['title']} भाग {number}", "caption": part["caption"],
-            "scenes": [{"line": s["line"], "hook": bool(s.get("hook"))} for s in part["scenes"]],
+            "scenes": [{"line": s["line"], "hook": bool(s.get("hook")), "picture": s["picture"]} for s in part["scenes"]],
             "shots": part["scenes"], "looks": cast(), "style": STYLE, "portraits": str(CAST)}

@@ -1,4 +1,5 @@
 import json
+import subprocess
 import wave
 from pathlib import Path
 
@@ -81,3 +82,18 @@ def test_captions_are_english_with_five_hashtags():
         caption = part["caption"]
         assert caption.count("#") == 5 and "AI-generated" in caption
         assert sum(c.isascii() for c in caption) / len(caption) > 0.9
+
+
+def test_the_scariest_face_opens_the_reel(tmp_path):
+    scenes = [{"image": "a", "picture": "a door"}, {"image": "b", "picture": "mud", "hook": True},
+              {"image": "c", "picture": "an old woman with glowing white eyes"}]
+    assert cinema.scariest(scenes) == "c" and cinema.scariest(scenes[:2]) == "b"
+    frame = cinema.Image.new("RGB", (86, 153), (120, 40, 40))
+    frame.save(tmp_path / "face.png")
+    clip = tmp_path / "reel.mp4"
+    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-f", "lavfi", "-i", "color=black:s=1080x1920:r=30:d=1",
+                    "-f", "lavfi", "-i", "anullsrc=r=44100:cl=mono", "-shortest", "-pix_fmt", "yuv420p", str(clip)], check=True)
+    cinema.cold_open([{"image": str(tmp_path / "face.png"), "picture": "x"}], clip, seconds=1.0)
+    seconds = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", str(clip)],
+                             capture_output=True, text=True, check=True).stdout
+    assert 1.9 < float(seconds) < 2.2

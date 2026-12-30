@@ -390,6 +390,11 @@ def build(story: dict, destination: Path, voiced: bool) -> None:
         command += ["-c:v", "copy", "-c:a", "aac", "-ar", "44100", "-b:a", "128k", "-shortest",
                     "-movflags", "+faststart", str(destination)]
         subprocess.run(command, check=True)
+        if cinematic and story.get("genre") == "horror" and accents:
+            try:
+                cinema.cold_open(story["scenes"], destination)
+            except Exception as exc:  # the reel is complete without it
+                print(f"::warning::No cold open: {exc}")
 
 
 def host(video: Path) -> str:
