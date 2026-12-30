@@ -45,16 +45,12 @@ reel.GENRES["mythology"] = (
 )
 
 
-EVENING = 17  # from this hour the run belongs to the 7:30 PM horror series
 _next_topic = reel.next_topic
 
 
 def choose_hindu_genre(_reels: list[dict], hour: int | None = None) -> str:
-    """Evenings carry the horror series; afternoons take turns between scripture and history."""
-    if (datetime.now(reel.agent.TZ).hour if hour is None else hour) >= EVENING:
-        return "horror"
-    last = next((r.get("genre") for r in reversed(_reels) if r.get("genre") in ("mythology", "history")), None)
-    return "history" if last == "mythology" else "mythology"
+    """The channel is all horror: both daily slots carry the series."""
+    return "horror"
 
 
 def next_topic(reels: list[dict], today: str, genre: str, skip_manual: bool = False) -> dict | None:
@@ -83,12 +79,6 @@ def prebuilt(idea: str) -> dict | None:
     reel.OUTPUT.mkdir(exist_ok=True)
     path = reel.OUTPUT / "prebuilt.mp4"
     path.write_bytes(video)
-    name = idea.split(":")[1]
-    for key in series.load(name)["looks"]:  # keep the same faces for the next parts
-        face = _preview(f"data/series/{name}/{key}.png")
-        if face:
-            (series.FOLDER / name).mkdir(parents=True, exist_ok=True)
-            (series.FOLDER / name / f"{key}.png").write_bytes(face)
     return {**story, "prebuilt": str(path)}
 
 
@@ -107,17 +97,11 @@ def make_story(genre: str, reels: list[dict], trends: str | None, idea: str | No
         ready = prebuilt(idea)
         if ready:
             return ready
-        try:
-            story = cinema.direct(series.story(idea, reels))
-            if cinema.ready(story):
-                return keep_note(story)
-        except (RuntimeError, ValueError, KeyError, OSError, requests.RequestException) as exc:
-            print(f"::warning::Series part unavailable: {exc}")
-        # the part waits for the next evening; tonight gets a single legend instead
-        spare = _next_topic(reels, datetime.now(reel.agent.TZ).date().isoformat(), "horror")
-        idea = spare["idea"] if spare else "a new Indian village ghost legend"
-        story = cinema.direct(write_hindu_story(genre, reels, trends, idea))
-        return {**story, "idea": idea}
+        story = cinema.direct(series.story(idea, reels))
+        if cinema.ready(story):
+            return keep_note(story)
+        # No stand-in with strangers' faces: the run fails, a backup run tries again, and the part stays next.
+        raise RuntimeError("This series part could not be drawn yet.")
     return cinema.direct(write_hindu_story(genre, reels, trends, idea))
 
 

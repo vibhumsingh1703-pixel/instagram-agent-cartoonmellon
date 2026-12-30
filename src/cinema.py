@@ -311,6 +311,21 @@ def frame_of(image: Image.Image, move: str, p: float, t: float) -> Image.Image:
     return image.transform((W, H), Image.Transform.AFFINE, (cw / W, 0, left, 0, ch / H, top), Image.Resampling.BICUBIC)
 
 
+def jolt(frame: Image.Image, t: float) -> Image.Image:
+    """A sudden punch-in, shake and cold flash in the first third of a second of a hook."""
+    if t >= 0.35:
+        return frame
+    k = 1 - t / 0.35
+    zoom = 1 + 0.09 * k
+    cw, ch = W / zoom, H / zoom
+    left = min(W - cw, max(0.0, (W - cw) / 2 + 22 * k * math.sin(t * 95)))
+    top = min(H - ch, max(0.0, (H - ch) / 2 + 16 * k * math.cos(t * 77)))
+    frame = frame.transform((W, H), Image.Transform.AFFINE, (cw / W, 0, left, 0, ch / H, top), Image.Resampling.BICUBIC)
+    if t < 0.12:
+        frame = Image.blend(frame, Image.new("RGB", (W, H), (215, 235, 255)), 0.55 * (1 - t / 0.12))
+    return frame
+
+
 def load(path: str) -> Image.Image:
     return fill(Image.open(path).convert("RGB"))
 
@@ -388,6 +403,8 @@ def render_video(scenes: list[dict], title: str, durations: list[float], destina
             particles(frame, scene["effect"], t, index)
             if previous is not None and t < 0.2:  # quick dissolve from the last shot
                 frame = Image.blend(previous, frame, t / 0.2)
+            if scene.get("hook"):
+                frame = jolt(frame, t)
             proc.stdin.write(frame.tobytes())
         previous = frame
     proc.stdin.close()

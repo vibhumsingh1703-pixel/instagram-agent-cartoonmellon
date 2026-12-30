@@ -4,11 +4,9 @@ from pathlib import Path
 from src import hindu_reel
 
 
-def test_channel_always_selects_hindu_theme():
-    assert hindu_reel.choose_hindu_genre([], hour=14) == "mythology"
-    assert hindu_reel.choose_hindu_genre([{"genre": "mythology"}], hour=14) == "history"
-    assert hindu_reel.choose_hindu_genre([{"genre": "history"}, {"genre": "horror"}], hour=14) == "mythology"
-    assert hindu_reel.choose_hindu_genre([{"genre": "mythology"}], hour=19) == "horror"
+def test_both_daily_slots_are_horror():
+    for hour in (14, 19):
+        assert hindu_reel.choose_hindu_genre([{"genre": "mythology"}], hour=hour) == "horror"
 
 
 def test_curated_topic_queue_is_hindu_only_and_has_multiple_pillars():

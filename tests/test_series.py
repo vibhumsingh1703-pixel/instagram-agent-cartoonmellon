@@ -2,6 +2,8 @@ import json
 import wave
 from pathlib import Path
 
+import pytest
+
 from src import cinema, devotion, hindu_reel, series
 
 
@@ -18,12 +20,21 @@ def test_parts_are_posted_in_order():
     assert series.next_part([{"idea": f"series:s01:{n}"} for n in (1, 2, 3, 4)]) == "series:new"
 
 
-def test_a_part_that_cannot_be_drawn_is_kept_for_tomorrow(monkeypatch):
+def test_a_part_that_cannot_be_drawn_is_not_replaced_by_strangers(monkeypatch):
     monkeypatch.setattr(hindu_reel, "prebuilt", lambda idea: None)  # never read the live saved reel
     monkeypatch.setattr(hindu_reel.cinema, "direct", lambda story: story)
-    monkeypatch.setattr(hindu_reel, "write_hindu_story", lambda *a: {"title": "t", "scenes": [{"line": "क"}]})
-    story = hindu_reel.make_story("horror", [], None, "series:s01:1")
-    assert not story["idea"].startswith("series:")
+    with pytest.raises(RuntimeError):
+        hindu_reel.make_story("horror", [], None, "series:s01:1")
+
+
+def test_every_series_uses_the_same_cast():
+    data = series.load("s01")
+    data["looks"] = {"stranger": "someone new"}
+    data["parts"][0]["scenes"][0]["cast"] = ["stranger", "raghu"]
+    checked = series.check_series(data)
+    assert checked["looks"] == series.cast()
+    assert checked["parts"][0]["scenes"][0]["cast"] == ["raghu"]
+    assert series.story("series:s01:2", [])["portraits"] == str(series.CAST)
 
 
 def test_written_shots_are_drawn_without_a_director(monkeypatch, tmp_path):

@@ -12,7 +12,15 @@ STYLE = ("Photoreal cinematic horror film still, lifelike skin with pores and sw
          "ambient occlusion, subsurface scattering, normal-mapped detail in cloth, mud walls and stone, varied surface "
          "roughness, Fresnel rim light, volumetric moonlight and firelight, true reflections and caustics on water, "
          "Indian village, deep shadows with teal night and amber flame, shallow depth of field, vertical composition. "
-         "No gore, no wounds, no blood. No text, no letters, no watermark, no border.")
+         "Rich black, dark teal, earthy brown and warm amber grade, subtle film grain and drifting particles, not cartoon, "
+         "no plastic skin, no heavy glow. No gore, no wounds, no blood. No text, no letters, no watermark, no border.")
+
+
+CAST = FOLDER / "cast"  # the channel's permanent characters and their portraits
+
+
+def cast() -> dict:
+    return json.loads((CAST / "cast.json").read_text(encoding="utf-8"))
 
 
 def load(name: str) -> dict:
@@ -30,8 +38,9 @@ def next_part(reels: list[dict]) -> str:
 
 
 def check_series(data: dict) -> dict:
-    parts, looks = data.get("parts") or [], data.get("looks") or {}
-    if not (data.get("title") and looks and 3 <= len(parts) <= 4):
+    parts, looks = data.get("parts") or [], cast()
+    data["looks"] = looks  # nobody new is ever introduced
+    if not (data.get("title") and 3 <= len(parts) <= 4):
         raise ValueError("The series is incomplete.")
     for part in parts:
         scenes = part.get("scenes") or []
@@ -62,7 +71,12 @@ def write_new(reels: list[dict]) -> str:
         "part; the last part resolves it with a final twist. Each picture (English, 20-35 words) must show exactly "
         "what its line says, and motion is the body action over three seconds. looks fixes each recurring person's "
         "face and clothing; cast lists at most two of those keys. No gore, death shown, harm to children, self-harm, "
-        "black-magic instructions, religion or community blamed, or real people. Do not reuse these stories: "
+        "black-magic instructions, religion or community blamed, or real people. "
+        "THE CAST IS FIXED: the only people in any line or picture are the ones in this list, with these exact faces "
+        "and clothes; never add, rename or redesign a person (spirits are played by these same faces or stay unseen): "
+        + json.dumps(cast(), ensure_ascii=False) + ". The first line of every part is a short, bold, frightening "
+        "statement of immediate danger, pictured as the most frightening close-up of that part. Reveal gradually, give "
+        "a new clue every few seconds and let the last part's ending echo the first image. Do not reuse these stories: "
         + json.dumps(titles, ensure_ascii=False) + "\nExample (structure and quality only):\n"
         + json.dumps({**example, "parts": example["parts"][:1]}, ensure_ascii=False)
     )
@@ -96,4 +110,4 @@ def story(idea: str, reels: list[dict]) -> dict:
     part = data["parts"][int(number) - 1]
     return {"genre": "horror", "idea": idea, "title": f"{data['title']} भाग {number}", "caption": part["caption"],
             "scenes": [{"line": s["line"], "hook": bool(s.get("hook"))} for s in part["scenes"]],
-            "shots": part["scenes"], "looks": data["looks"], "style": STYLE, "portraits": str(FOLDER / name)}
+            "shots": part["scenes"], "looks": cast(), "style": STYLE, "portraits": str(CAST)}
