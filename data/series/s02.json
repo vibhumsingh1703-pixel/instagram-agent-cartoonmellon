@@ -1,0 +1,546 @@
+{
+ "id": "s02",
+ "title": "लोहे की जंजीर",
+ "looks": {
+  "raghu": "Raghu, a thin young Indian man of twenty four, messy black hair, large frightened eyes, maroon woollen shawl over a checked shirt",
+  "amma": "Amma, a small old Indian village woman, grey hair under a dark green sari pallu, deep wrinkles, red bindi, nose pin, gold bangles",
+  "chhaya": "a spirit wearing Amma's face: old woman in a dark green sari with red bindi, ashen skin, pale white glowing eyes, unnatural wide smile",
+  "pandit": "Pandit Haridas, a very old thin priest with white hair, yellow tilak lines on his forehead, saffron-orange shawl, rudraksha beads",
+  "raghu_child": "Raghu as a child of six, round face, messy black hair, small maroon shawl"
+ },
+ "parts": [
+  {
+   "caption": "What lies behind the locked iron gates of the temple basement? 🪔\nThe Iron Chain (लोहे की जंजीर), Part 1/3 | Hindi horror story\nRaghu finds an old diary in his room that mentions a locked chain no one is allowed to touch.\nWatch till the end for the midnight whispers.\nIndian village ghost story, told in Hindi.\n\nA fictional folklore-inspired story. Visuals and voiceover are AI-generated.\n#horrorstory #hindihorrorstory #scarystories #indianhorror #RaatKeKisse",
+   "scenes": [
+    {
+     "line": "गाँव के मंदिर के तहखाने से हर रात जंजीरों के खींचने की आवाज़ आती है।",
+     "picture": "extreme close-up of a rusted iron lock shaking violently on a heavy wooden temple door in the dark",
+     "cast": [],
+     "move": "push_in",
+     "effect": "dust",
+     "motion": "the lock rattles intensely as if someone is pulling it from inside",
+     "hook": true
+    },
+    {
+     "line": "रघु ने अपनी पुरानी संदूक में एक धूल से सनी डायरी ढूँढ निकाली।",
+     "picture": "young man kneeling on a mud floor opening an old wooden trunk with one hand, holding a kerosene lamp",
+     "cast": [
+      "raghu"
+     ],
+     "move": "tilt_down",
+     "effect": "dust",
+     "motion": "lifts the heavy lid of the trunk and looks inside with wide eyes",
+     "hook": false
+    },
+    {
+     "line": "डायरी के हर पन्ने पर लाल स्याही से एक ही चेतावनी लिखी थी।",
+     "picture": "close-up of an old paper page covered in messy red Hindi text written with a sharp quill",
+     "cast": [],
+     "move": "push_in",
+     "effect": "dust",
+     "motion": "the camera glides over the red words as they seem to bleed slightly",
+     "hook": true
+    },
+    {
+     "line": "लोहे की जंजीर को कभी मत खोलना, वरना साया बाहर आ जाएगा।",
+     "picture": "young man reading a page under dim lamp light, his expression turning pale and fearful",
+     "cast": [
+      "raghu"
+     ],
+     "move": "push_in",
+     "effect": "dust",
+     "motion": "his eyes dart across the lines and his breath turns to gasps",
+     "hook": false
+    },
+    {
+     "line": "अम्मा ने कमरे में आकर अचानक से दिया बुझा दिया।",
+     "picture": "old woman standing over the young man in the dark room, blowing out a clay lamp with one puff",
+     "cast": [
+      "amma",
+      "raghu"
+     ],
+     "move": "pan_left",
+     "effect": "dust",
+     "motion": "she leans down and blows out the flame, plunging them into shadow",
+     "hook": true
+    },
+    {
+     "line": "अम्मा, तुमने दिया क्यों बुझाया? अंधेरे में कुछ दिखाई नहीं दे रहा।",
+     "picture": "young man looking up in confusion and fear into the pitch black room where only silhouettes are visible",
+     "cast": [
+      "raghu"
+     ],
+     "move": "push_in",
+     "effect": "dust",
+     "motion": "he reaches out his hand blindly in the dark",
+     "hook": false
+    },
+    {
+     "line": "अम्मा की आवाज़ आई, डायरी जला दो, वो सच नहीं लिखती।",
+     "picture": "old woman standing in the deep corner shadows, her face barely lit by moonlight through a window",
+     "cast": [
+      "amma"
+     ],
+     "move": "push_in",
+     "effect": "dust",
+     "motion": "she slowly tilts her head sideways without blinking",
+     "hook": true
+    },
+    {
+     "line": "पर डायरी के आखिरी पन्ने पर आठ साल पहले का सच दर्ज था।",
+     "picture": "close-up of a hand turning an old page revealing a faded photograph stuck to the paper",
+     "cast": [],
+     "move": "tilt_down",
+     "effect": "dust",
+     "motion": "fingers peel back a corner of the old photo to reveal a hidden date",
+     "hook": true
+    },
+    {
+     "line": "उस तस्वीर में छोटा रघु मंदिर के उस जंजीर वाले दरवाजे के पास खड़ा था।",
+     "picture": "small boy standing in front of a dark iron-bound door, holding a tiny oil lamp",
+     "cast": [
+      "raghu_child"
+     ],
+     "move": "push_in",
+     "effect": "dust",
+     "motion": "the boy slowly turns his face toward the camera",
+     "hook": true
+    },
+    {
+     "line": "रघु को याद आया, उस रात उसने ही दरवाजा थोड़ा सा सरकाया था।",
+     "picture": "young man clutching his head in horror as memories flash in his mind",
+     "cast": [
+      "raghu"
+     ],
+     "move": "push_in",
+     "effect": "dust",
+     "motion": "he grips his hair tightly and closes his eyes in terror",
+     "hook": true
+    },
+    {
+     "line": "तभी बाहर आँगन में भारी कदमों के चलने की आवाज गूँजी।",
+     "picture": "dusty courtyard floor under moonlight where slow, heavy bare footprints appear one by one",
+     "cast": [],
+     "move": "tilt_down",
+     "effect": "dust",
+     "motion": "footprints form on the dirt ground on their own with a soft thud",
+     "hook": true
+    },
+    {
+     "line": "कोई था जो बिना पाँव उठाए सीधे उसकी खिड़की के पास आ रहा था।",
+     "picture": "creamy white glowing eyes staring directly through the wooden bars of a dusty window",
+     "cast": [
+      "chhaya"
+     ],
+     "move": "push_in",
+     "effect": "dust",
+     "motion": "the eyes press closer against the wooden slats from outside",
+     "hook": true
+    },
+    {
+     "line": "अम्मा अपनी खाट पर नहीं थी, उसकी जगह वो परछाई खड़ी थी।",
+     "picture": "old woman with a wide unnatural smile standing rigidly right beside the young man's cot",
+     "cast": [
+      "chhaya",
+      "raghu"
+     ],
+     "move": "pan_left",
+     "effect": "dust",
+     "motion": "she bends down slowly until her face is inches from his",
+     "hook": true
+    },
+    {
+     "line": "उसने फुसफुसाकर कहा, जंजीर अब पूरी तरह टूट चुकी है बेटा।",
+     "picture": "close-up of the old woman's pale lips parting to reveal pitch black darkness inside her mouth",
+     "cast": [
+      "chhaya"
+     ],
+     "move": "push_in",
+     "effect": "dust",
+     "motion": "her mouth stretches unnaturally wide as she speaks",
+     "hook": true
+    },
+    {
+     "line": "कमरे की दीवारें धीरे-धीरे अंदर की तरफ खिसकने लगीं।",
+     "picture": "mud walls of the small room bowing inward with loud cracking sounds, dust falling everywhere",
+     "cast": [],
+     "move": "push_in",
+     "effect": "dust",
+     "motion": "mud plaster crumbles and falls off the walls in chunks",
+     "hook": true
+    },
+    {
+     "line": "रघु ने बचने के लिए डायरी को कसकर अपनी छाती से लगा लिया।",
+     "picture": "young man lying on the cot pressing an open book against his chest while screaming silently",
+     "cast": [
+      "raghu"
+     ],
+     "move": "push_in",
+     "effect": "dust",
+     "motion": "he squeezes his eyes shut and hugs the book tighter",
+     "hook": true
+    },
+    {
+     "line": "क्या जंजीर के पीछे की शक्ति बाहर आ गई? देखिए भाग दो में।",
+     "picture": "heavy iron door bursting open outward in a cloud of thick black dust and blue sparks",
+     "cast": [],
+     "move": "push_in",
+     "effect": "embers",
+     "motion": "the wooden panels splinter and blast open toward the screen",
+     "hook": false
+    }
+   ]
+  },
+  {
+   "caption": "Who unlocked the temple basement gate eight years ago? 🪔\nThe Iron Chain (लोहे की जंजीर), Part 2/3 | Hindi horror story\nPandit Haridas reveals the dark secret behind the heavy iron chain.\nWatch till the end for the midnight confession.\nIndian village ghost story, told in Hindi.\n\nA fictional folklore-inspired story. Visuals and voiceover are AI-generated.\n#horrorstory #hindihorrorstory #scarystories #indianhorror #RaatKeKisse",
+   "scenes": [
+    {
+     "line": "मंदिर के पुजारी पंडित हरिदास ने सुबह होते ही मंदिर का ताला खोल दिया।",
+     "picture": "extreme close-up of an old priest's wrinkled hand turning a massive brass key in a huge lock",
+     "cast": [
+      "pandit"
+     ],
+     "move": "push_in",
+     "effect": "dust",
+     "motion": "the key turns with a loud metallic click and the shackle springs open",
+     "hook": true
+    },
+    {
+     "line": "उन्होंने रघु को मंदिर की सीढ़ियों पर बेसुध हालत में बैठे पाया।",
+     "picture": "young man sitting slumped on stone temple steps, head resting on his knees, morning sun casting long shadows",
+     "cast": [
+      "raghu",
+      "pandit"
+     ],
+     "move": "tilt_up",
+     "effect": "dust",
+     "motion": "the priest walks up and gently touches the young man's shoulder",
+     "hook": false
+    },
+    {
+     "line": "पंडित जी ने कहा, मैंने तुम्हें पहले ही चेताया था कि वहाँ मत जाओ।",
+     "picture": "old priest looking down sternly with yellow tilak on his forehead, holding a string of prayer beads",
+     "cast": [
+      "pandit"
+     ],
+     "move": "push_in",
+     "effect": "dust",
+     "motion": "he shakes his head slowly while rolling a rudraksha bead",
+     "hook": false
+    },
+    {
+     "line": "रघु ने कांपते हुए हाथ से तहखाने के दरवाजे की तरफ इशारा किया।",
+     "picture": "shaking hand pointing toward a dark stone corridor leading down beneath the temple floor",
+     "cast": [
+      "raghu"
+     ],
+     "move": "push_in",
+     "effect": "dust",
+     "motion": "the finger trembles violently as it points into the darkness",
+     "hook": true
+    },
+    {
+     "line": "वहाँ कोई जंजीर नहीं थी, सिर्फ जमीन पर गहरी खरोंच के निशान थे।",
+     "picture": "close-up of deep parallel gouges carved into solid stone floor leading into an empty dark pit",
+     "cast": [],
+     "move": "pan_right",
+     "effect": "dust",
+     "motion": "camera tracks along the massive scratch marks on the stone floor",
+     "hook": false
+    },
+    {
+     "line": "पंडित जी ने कहा, आठ साल पहले तुमने ही उसे गलती से आजाद किया था।",
+     "picture": "old priest staring deeply into the young man's terrified eyes with an expression of grim sorrow",
+     "cast": [
+      "pandit",
+      "raghu"
+     ],
+     "move": "push_in",
+     "effect": "dust",
+     "motion": "the priest's gaze hardens as he speaks the harsh truth",
+     "hook": true
+    },
+    {
+     "line": "जिस साए को हमने बांधकर रखा था, वो अब अम्मा का रूप ले चुका है।",
+     "picture": "old woman standing quietly behind the priest in the temple shadow with glowing white eyes",
+     "cast": [
+      "chhaya"
+     ],
+     "move": "push_in",
+     "effect": "dust",
+     "motion": "she smiles widely while standing directly behind the unaware priest",
+     "hook": true
+    },
+    {
+     "line": "रघु चिल्लाया, पंडित जी, पीछे देखिए! वो वहीं खड़ी है।",
+     "picture": "young man shouting with mouth wide open, pointing in sheer panic past the priest",
+     "cast": [
+      "raghu"
+     ],
+     "move": "push_in",
+     "effect": "dust",
+     "motion": "he leaps forward with outstretched arms in desperation",
+     "hook": true
+    },
+    {
+     "line": "पंडित जी ने पीछे मुड़कर देखा तो वहाँ कोई नहीं था, सिवाय हवा के।",
+     "picture": "old priest turning around quickly in an empty stone corridor, wind blowing his saffron shawl",
+     "cast": [
+      "pandit"
+     ],
+     "move": "pan_left",
+     "effect": "dust",
+     "motion": "he spins around and finds only dusty air and flickering shadows",
+     "hook": false
+    },
+    {
+     "line": "तभी मंदिर की बड़ी घंटी अपने आप बिना किसी हाथ के बज उठी।",
+     "picture": "huge brass temple bell swinging violently in the stone ceiling, casting spinning metallic reflections",
+     "cast": [],
+     "move": "push_in",
+     "effect": "dust",
+     "motion": "the heavy bell strikes its iron clapper, creating a deafening wave of sound",
+     "hook": true
+    },
+    {
+     "line": "घंटी की हर गूँज के साथ मंदिर की दीवारों पर परछाइयाँ नाचने लगीं।्",
+     "picture": "stone walls covered in flickering distorted human shadows twisting in different directions",
+     "cast": [],
+     "move": "pan_right",
+     "effect": "embers",
+     "motion": "the shadows stretch and warp unnaturally along the carved pillars",
+     "hook": true
+    },
+    {
+     "line": "पंडित जी ने रुद्राक्ष की माला कसकर पकड़ ली और मंत्र पढ़ने लगे।",
+     "picture": "close-up of elderly hands clutching a wooden bead necklace so hard the knuckles turn completely white",
+     "cast": [
+      "pandit"
+     ],
+     "move": "push_in",
+     "effect": "dust",
+     "motion": "fingers rapidly pull the prayer beads one by one with trembling force",
+     "hook": false
+    },
+    {
+     "line": "पर मंत्रों की आवाज हवा में ही कहीं गुम हो गई।",
+     "picture": "old priest opening his mouth to chant, but no sound comes out, only a puff of cold grey mist",
+     "cast": [
+      "pandit"
+     ],
+     "move": "push_in",
+     "effect": "dust",
+     "motion": "his lips move desperately while a cloud of frost escapes his mouth",
+     "hook": true
+    },
+    {
+     "line": "अम्मा की आवाज़ मंदिर के गुंबद से गूँजी, अब कोई नहीं बचाएगा।",
+     "picture": "stone temple ceiling high above where a pair of pale white eyes peers down through a carved vent",
+     "cast": [
+      "chhaya"
+     ],
+     "move": "tilt_down",
+     "effect": "dust",
+     "motion": "the eyes blink slowly from the darkness of the ceiling dome",
+     "hook": true
+    },
+    {
+     "line": "रघु ने भागने की कोशिश की, पर उसके पाँव जमीन से चिपक गए।",
+     "picture": "young man's feet standing on stone floor while thick black vines wrap tightly around his ankles",
+     "cast": [
+      "raghu"
+     ],
+     "move": "tilt_down",
+     "effect": "dust",
+     "motion": "vines shoot out from the stone cracks and bind his legs completely",
+     "hook": true
+    },
+    {
+     "line": "क्या साया पूरे गाँव को अपने कब्जे में ले लेगा? भाग तीन देखें।",
+     "picture": "wide shot of the entire village shrouded in a dense unnatural purple fog under a moonless sky",
+     "cast": [],
+     "move": "push_in",
+     "effect": "dust",
+     "motion": "thick fog rolls silently over every mud house in the sleeping settlement",
+     "hook": false
+    }
+   ]
+  },
+  {
+   "caption": "Can Raghu escape the village before the final chain breaks? 🪔\nThe Iron Chain (लोहे की जंजीर), Part 3/3 | Hindi horror story\nThe final twist reveals who the chain was actually meant to lock away.\nWatch till the end for the horrifying realization.\nIndian village ghost story, told in Hindi.\n\nA fictional folklore-inspired story. Visuals and voiceover are AI-generated.\n#horrorstory #hindihorrorstory #scarystories #indianhorror #RaatKeKisse",
+   "scenes": [
+    {
+     "line": "पूरा गाँव अब गहरी खामोश धुंध में डूब चुका था।",
+     "picture": "extreme close-up of a village street sign covered in thick spider webs and heavy frost",
+     "cast": [],
+     "move": "push_in",
+     "effect": "dust",
+     "motion": "frost spreads rapidly across the wooden sign as wind howls softly",
+     "hook": true
+    },
+    {
+     "line": "रघु किसी तरह घसीटते हुए अपने घर के दरवाजे तक पहुँचा।",
+     "picture": "young man crawling desperately on his hands and knees over dusty ground toward a half-open door",
+     "cast": [
+      "raghu"
+     ],
+     "move": "push_in",
+     "effect": "dust",
+     "motion": "he drags himself forward, leaving a trail in the dirt, clutching his chest",
+     "hook": false
+    },
+    {
+     "line": "घर के अंदर अम्मा अपनी खाट पर बैठी शांत मुद्रा में उसका इंतजार कर रही थी।",
+     "picture": "old woman sitting upright on a rope cot in dim lamp light, staring straight ahead with blank eyes",
+     "cast": [
+      "amma"
+     ],
+     "move": "push_in",
+     "effect": "dust",
+     "motion": "she turns her head slowly toward the doorway as he enters",
+     "hook": false
+    },
+    {
+     "line": "रघु ने हाँफते हुए कहा, अम्मा, वो साया... मंदिर से बाहर आ गया है।",
+     "picture": "young man leaning against the doorframe, gasping for air, pointing wildly back outside",
+     "cast": [
+      "raghu"
+     ],
+     "move": "push_in",
+     "effect": "dust",
+     "motion": "he struggles to stand while pointing trembling fingers into the dark",
+     "hook": true
+    },
+    {
+     "line": "अम्मा उठी और उसने धीरे से मुस्कुराते हुए अपना सिर झुका लिया।",
+     "picture": "old woman standing up from her cot, her neck cracking loudly as her head tilts past ninety degrees",
+     "cast": [
+      "amma"
+     ],
+     "move": "push_in",
+     "effect": "dust",
+     "motion": "her head drops sideways with a sickening bone snap sound",
+     "hook": true
+    },
+    {
+     "line": "उसकी आँखों से सफेद रोशनी निकलकर पूरे कमरे में फैल गई।",
+     "picture": "close-up of the old woman's face as blinding white beams shoot out directly from her open eyes",
+     "cast": [
+      "chhaya"
+     ],
+     "move": "push_in",
+     "effect": "embers",
+     "motion": "bright white rays blast outward from her eye sockets, filling the room",
+     "hook": true
+    },
+    {
+     "line": "अम्मा की आवाज़ बदली, साया बाहर नहीं आया, वो तो अंदर जा रहा है।",
+     "picture": "old woman speaking with a deep multi-layered demonic echo, her face morphing into a pale void",
+     "cast": [
+      "chhaya"
+     ],
+     "move": "push_in",
+     "effect": "dust",
+     "motion": "her facial features ripple and dissolve like water under moonlight",
+     "hook": true
+    },
+    {
+     "line": "रघु को अचानक आठ साल पहले की रात का असली सच याद आया।",
+     "picture": "flashback frame of a young boy locking a heavy iron chain from the outside with tears in his eyes",
+     "cast": [
+      "raghu_child"
+     ],
+     "move": "push_in",
+     "effect": "dust",
+     "motion": "the boy pulls the heavy latch shut with all his tiny might",
+     "hook": true
+    },
+    {
+     "line": "वो जंजीर किसी भूत को रोकने के लिए नहीं, रघु को कैद रखने के लिए थी।",
+     "picture": "young man staring at his own hands in absolute horror as realization hits him like a physical blow",
+     "cast": [
+      "raghu"
+     ],
+     "move": "push_in",
+     "effect": "dust",
+     "motion": "his eyes widen in terror and he stumbles backward against the wall",
+     "hook": true
+    },
+    {
+     "line": "गाँव वाले उसे भगाना नहीं चाहते थे, वो तो उसे बचा कर रखे हुए थे।",
+     "picture": "old priest standing outside a window in the dark, holding a burning oil lamp with a sad expression",
+     "cast": [
+      "pandit"
+     ],
+     "move": "push_in",
+     "effect": "dust",
+     "motion": "the priest lowers his head in quiet despair while watching through the glass",
+     "hook": false
+    },
+    {
+     "line": "और असली अम्मा तो आठ साल पहले ही तहखाने में दफना दी गई थी।",
+     "picture": "faded old photograph on the mud floor showing an empty wooden coffin covered in white flowers",
+     "cast": [],
+     "move": "tilt_down",
+     "effect": "dust",
+     "motion": "dust settles over the old photo as the room grows freezing cold",
+     "hook": true
+    },
+    {
+     "line": "सामने खड़ी आकृति का चेहरा पिघलकर छोटे रघु के चेहरे में बदल गया।",
+     "picture": "old woman's face shifting rapidly into the round face of a six-year-old child with a wide smile",
+     "cast": [
+      "chhaya",
+      "raghu_child"
+     ],
+     "move": "push_in",
+     "effect": "dust",
+     "motion": "features morph seamlessly from old wrinkles into a child's skin",
+     "hook": true
+    },
+    {
+     "line": "बालक रूपी साए ने कहा, अब ताला हमेशा के लिए बंद हो चुका है।",
+     "picture": "small boy figure standing in shadow with glowing white eyes and a maroon shawl",
+     "cast": [
+      "chhaya"
+     ],
+     "move": "push_in",
+     "effect": "dust",
+     "motion": "the small figure takes one slow step forward into the light",
+     "hook": true
+    },
+    {
+     "line": "रघु के गले में अचानक लोहे की भारी जंजीर कसने लगी।्",
+     "picture": "young man grabbing his own neck with both hands as invisible heavy metal links wrap around his throat",
+     "cast": [
+      "raghu"
+     ],
+     "move": "push_in",
+     "effect": "dust",
+     "motion": "his fingers claw desperately at his neck as he struggles to breathe",
+     "hook": true
+    },
+    {
+     "line": "दरवाजा अपने आप बंद हुआ और उसपर भारी ताला जड़ दिया गया।्",
+     "picture": "heavy wooden door slamming shut by itself in the dark, followed by a loud metallic locking sound",
+     "cast": [],
+     "move": "push_in",
+     "effect": "embers",
+     "motion": "the door crashes shut and the iron lock snaps into place instantly",
+     "hook": true
+    },
+    {
+     "line": "लोहे की जंजीर के भीतर अब एक नया कैदी हमेशा के लिए कैद हो गया।",
+     "picture": "extreme close-up of a young man's terrified eye reflecting a tiny oil lamp flame in the dark",
+     "cast": [
+      "raghu"
+     ],
+     "move": "push_in",
+     "effect": "dust",
+     "motion": "the eye widens, the pupil trembles and a tear gathers",
+     "hook": true
+    }
+   ]
+  }
+ ]
+}
