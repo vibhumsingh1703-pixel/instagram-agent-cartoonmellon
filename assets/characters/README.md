@@ -62,6 +62,12 @@ Lord Shiva, powerful and serene, camphor-white skin, blue throat, matted hair wi
 
 Devi Parvati, serene and powerful, golden complexion, red silk sari, golden crown
 
+## Vishnu
+
+<img src="vishnu.png" width="360">
+
+Lord Vishnu, skin dark blue like a rain cloud, four arms holding conch, discus, mace and lotus, Srivatsa mark and Kaustubha jewel on his chest, tall golden crown, yellow silk, majestic and calm
+
 ## Lakshmi
 
 <img src="lakshmi.png" width="360">
